@@ -26,6 +26,7 @@ class Config:
     cookie_seguro: bool = field(default_factory=lambda: _bool("COOKIE_SEGURO", False))
     # true quando a aplicação roda atrás do nginx (usa o IP real do cliente)
     atras_de_proxy: bool = field(default_factory=lambda: _bool("ATRAS_DE_PROXY", False))
+    proxies_a_frente: int = field(default_factory=lambda: int(os.getenv("PROXIES_A_FRENTE", "1")))
 
     arquivo_usuarios: Path = field(default_factory=lambda: Path(os.getenv("ARQUIVO_USUARIOS", RAIZ / "config" / "usuarios.json")))
     arquivo_mapa: Path = field(default_factory=lambda: Path(os.getenv("ARQUIVO_MAPA", RAIZ / "config" / "mapa_campos.json")))

@@ -26,7 +26,7 @@ def criar_app(cfg: Config | None = None) -> Flask:
     )
 
     if cfg.atras_de_proxy:
-        app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
+        app.wsgi_app = ProxyFix(app.wsgi_app, x_for=cfg.proxies_a_frente, x_proto=cfg.proxies_a_frente)
 
     app.json.sort_keys = False  # mantém a ordem dos campos definida no mapa
 
