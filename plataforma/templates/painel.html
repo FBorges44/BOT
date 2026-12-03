@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% block titulo %}Laudo.AI | Primeira página{% endblock %}
+{% block conteudo %}
+<header class="topo">
+    <div class="brand">
+        <div class="brand-icon">L</div>
+        <div><h2>LAUDO.AI</h2><span>MVP 01 • PRIMEIRA PÁGINA</span></div>
+    </div>
+    <div class="usuario">
+        <span>{{ usuario.nome }}</span>
+        <form method="post" action="{{ url_for('rotas.logout') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf }}">
+            <button class="botao-link" type="submit">Sair</button>
+        </form>
+    </div>
+</header>
+
+<main class="painel">
+    <section class="cartao">
+        <h1>Dados da primeira página</h1>
+        <p class="subtitulo">{{ pagina }}</p>
+
+        <ol class="passos">
+            {% if modo_remoto %}
+            <li>No navegador remoto ao lado, entre no sistema com o <strong>seu</strong> usuário e abra a primeira página.</li>
+            {% endif %}
+            <li>Preencha os dados abaixo.</li>
+            <li>Clique em <strong>Preencher primeira página</strong>.</li>
+            <li>Confira o resultado. O envio é sempre feito por você.</li>
+        </ol>
+
+        <p class="aviso">A plataforma não envia nem salva o formulário no sistema e não guarda sua senha da CAIXA.</p>
+
+        <form id="formDados" novalidate data-csrf="{{ csrf }}">
+            {% for c in campos %}
+            <div class="form-group" data-campo="{{ c.id }}">
+                <label for="campo-{{ c.id }}">{{ c.rotulo }}{% if c.obrigatorio %} <span class="obrigatorio">*</span>{% endif %}</label>
+                {% if c.tipo == "selecao" %}
+                <select id="campo-{{ c.id }}" name="{{ c.id }}" {% if c.obrigatorio %}required{% endif %}>
+                    <option value="">Selecione</option>
+                    {% for o in c.opcoes %}<option value="{{ o }}">{{ o }}</option>{% endfor %}
+                </select>
+                {% elif c.tipo == "texto_longo" %}
+                <textarea id="campo-{{ c.id }}" name="{{ c.id }}" {% if c.tamanho_max %}maxlength="{{ c.tamanho_max }}"{% endif %} {% if c.obrigatorio %}required{% endif %}></textarea>
+                {% elif c.tipo == "caixa_marcacao" %}
+                <input type="checkbox" id="campo-{{ c.id }}" name="{{ c.id }}">
+                {% else %}
+                <input id="campo-{{ c.id }}" name="{{ c.id }}"
+                       type="{{ 'date' if c.tipo == 'data' else 'text' }}"
+                       {% if c.tipo == "numero" %}inputmode="decimal"{% endif %}
+                       {% if c.tamanho_max %}maxlength="{{ c.tamanho_max }}"{% endif %}
+                       {% if c.obrigatorio %}required{% endif %}>
+                {% endif %}
+                {% if c.dica %}<small class="dica">{{ c.dica }}</small>{% endif %}
+                <small class="erro-campo" aria-live="polite"></small>
+            </div>
+            {% endfor %}
+
+            <button type="submit" class="botao" id="botaoPreencher">Preencher primeira página</button>
+        </form>
+
+        <div id="resultado" class="resultado" role="status"></div>
+    </section>
+
+    <section class="cartao">
+        <h2>Navegador remoto</h2>
+        {% if modo_remoto %}
+        <iframe class="tela-remota" src="{{ url_tela_remota }}" title="Navegador remoto"></iframe>
+        {% else %}
+        <div class="tela-remota sem-tela">
+            Modo de desenvolvimento: a automação abre a página de teste em um navegador descartável no servidor.<br>
+            A captura da página preenchida aparece ao lado após a execução.
+        </div>
+        {% endif %}
+    </section>
+</main>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/painel.js') }}"></script>{% endblock %}

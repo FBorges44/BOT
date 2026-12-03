@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block titulo %}Laudo.AI | Acesso{% endblock %}
+{% block conteudo %}
+<main class="login-container">
+    <section class="login-card">
+        <div class="brand">
+            <div class="brand-icon">L</div>
+            <div>
+                <h2>LAUDO.AI</h2>
+                <span>ENGENHARIA • AUTOMAÇÃO</span>
+            </div>
+        </div>
+
+        <div class="welcome">
+            <h1>Bem-vindo de volta.</h1>
+            <p>Acesse a plataforma para preencher a primeira página do sistema com seus dados.</p>
+        </div>
+
+        <form method="post" action="{{ url_for('rotas.login') }}" autocomplete="on">
+            <input type="hidden" name="csrf_token" value="{{ csrf }}">
+            <div class="form-group">
+                <label for="email">E-mail</label>
+                <input type="email" id="email" name="email" placeholder="seu@email.com" autocomplete="username" required>
+            </div>
+            <div class="form-group">
+                <label for="senha">Senha</label>
+                <div class="password-container">
+                    <input type="password" id="senha" name="senha" placeholder="Digite sua senha" autocomplete="current-password" required>
+                    <button type="button" id="mostrarSenha">Mostrar</button>
+                </div>
+            </div>
+            <button type="submit" class="botao">Entrar na plataforma</button>
+            {% if erro %}<p class="mensagem erro" role="alert">{{ erro }}</p>{% endif %}
+        </form>
+
+        <footer>Ambiente de acesso restrito. Esta senha é da plataforma, não do sistema da CAIXA.</footer>
+    </section>
+</main>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/login.js') }}"></script>{% endblock %}

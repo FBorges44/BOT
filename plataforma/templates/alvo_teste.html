@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block titulo %}Sistema de teste — Página 1{% endblock %}
+{% block classe_body %}alvo{% endblock %}
+{% block conteudo %}
+<div class="container">
+    <h1>Sistema fictício — Página 1</h1>
+    <p>Página de teste que simula a primeira página do sistema externo. Não é o sistema da CAIXA.</p>
+    <form id="laudoForm">
+        <label for="municipio">Município</label>
+        <input id="municipio" name="municipio" type="text">
+        <label for="estado">UF</label>
+        <input id="estado" name="estado" type="text" maxlength="2">
+        <label for="endereco">Endereço</label>
+        <input id="endereco" name="endereco" type="text">
+        <label for="tipo_imovel">Tipo de imóvel</label>
+        <select id="tipo_imovel" name="tipo_imovel">
+            <option value="">Selecione</option>
+            <option value="Residencial">Residencial</option>
+            <option value="Comercial">Comercial</option>
+        </select>
+        <label for="area_construida">Área construída (m²)</label>
+        <input id="area_construida" name="area_construida" type="number" step="0.01">
+        <label for="area_terreno">Área do terreno (m²)</label>
+        <input id="area_terreno" name="area_terreno" type="number" step="0.01">
+        <label for="padrao_construtivo">Padrão construtivo</label>
+        <select id="padrao_construtivo" name="padrao_construtivo">
+            <option value="">Selecione</option>
+            <option value="Baixo">Baixo</option>
+            <option value="Médio">Médio</option>
+            <option value="Alto">Alto</option>
+        </select>
+        <label for="estado_conservacao">Estado de conservação</label>
+        <select id="estado_conservacao" name="estado_conservacao">
+            <option value="">Selecione</option>
+            <option value="Ruim">Ruim</option>
+            <option value="Regular">Regular</option>
+            <option value="Bom">Bom</option>
+            <option value="Excelente">Excelente</option>
+        </select>
+        <label for="observacoes">Observações</label>
+        <textarea id="observacoes" name="observacoes"></textarea>
+        <button type="button" id="salvar">Salvar e avançar</button>
+    </form>
+</div>
+{% endblock %}
