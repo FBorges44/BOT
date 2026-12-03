@@ -354,26 +354,5 @@ preencher.py
 
 ---
 
-## 12. Exercícios para aprender
-
-1. **Foto do resultado:** no `preencher.py`, antes da linha com
-   `input("Confira o formulário...`, acrescente:
-
-   ```python
-   pagina.screenshot(path="resultado.png")
-   ```
-
-   Rode de novo e abra o arquivo `resultado.png`.
-
-2. **Navegador invisível:** em `navegador.py`, troque `headless=False` por
-   `headless=True`. O que muda? Quando isso seria útil?
-
-3. **Campo novo:** no `formulario.html`, acrescente um campo
-   `<input name="bairro">` e o valor correspondente no `dados.json`.
-
-4. **Ler de uma planilha:** em vez do `dados.json`, faça o robô ler os valores
-   de uma planilha Excel. Pesquise a biblioteca `openpyxl`.
-
-5. **Vários imóveis:** com a planilha do exercício 4, faça o robô preencher
-   uma linha de cada vez, esperando você apertar Enter entre um imóvel e
+[]ndo você apertar Enter entre um imóvel e
    outro.
