@@ -1,116 +1,93 @@
-# Laudo.AI — MVP 01: automação da primeira página
+# Preenchimento automático de formulário
 
-Aplicação web que recebe os dados do engenheiro e preenche automaticamente a
-**primeira página** de um sistema externo num **navegador remoto na nuvem**.
-O engenheiro não instala nada: usa só o navegador.
+Um robô em Python que abre o sistema no navegador e preenche os campos
+sozinho, usando os dados do `dados.json`. Quem faz o login e quem salva ou
+envia é sempre você: o robô só preenche.
 
-> **Estado atual:** o MVP funciona de ponta a ponta contra uma **página de
-> teste** (`/alvo-teste`). A automação do sistema da CAIXA fica **bloqueada**
-> até existir autorização formal (ver [docs/MVP01.md](docs/MVP01.md)) e até
-> recebermos o print da primeira página para mapear os campos.
-
-## O que tem nesta versão
-
-| Item | Onde |
+| Arquivo | Para que serve |
 | --- | --- |
-| Tela de acesso à plataforma | `plataforma/templates/login.html` |
-| Formulário com os campos da primeira página (gerado a partir do mapa) | `plataforma/templates/painel.html` + `config/mapa_campos.json` |
-| Botão para iniciar o preenchimento | `plataforma/static/js/painel.js` → `POST /api/preencher` |
-| Sessão de navegador remoto (Chromium + tela via noVNC) | `navegador/` + `docker-compose.yml` |
-| Preenchimento e conferência campo a campo | `plataforma/automacao.py` |
-| Mensagem de sucesso ou erro, com captura da página | painel |
+| `configuracao.py` | Endereço do sistema e velocidade do robô |
+| `dados.json` | Os valores de cada campo |
+| `preencher.py` | O robô: abre o sistema e preenche os campos |
+| `listar_campos.py` | Descobre os nomes dos campos de uma tela |
+| `navegador.py` | Funções usadas pelos dois scripts |
+| `formulario.html` | Formulário de teste para treinar |
 
-Fora do escopo (de propósito): banco de dados, IA, dashboards, vários módulos
-e **envio/finalização do formulário** — o robô só preenche; quem envia é o
-engenheiro, depois de conferir.
+## Instalar (só na primeira vez)
 
-## Como funciona
+No terminal, dentro da pasta do projeto:
 
-```
-Engenheiro (navegador comum)
-      │ HTTPS
-      ▼
-   nginx ──► Flask (login, formulário, API)  ──CDP (rede interna)──► Chromium remoto
-      │                                                               ▲
-      └──── /tela-remota (noVNC, só com sessão válida) ───────────────┘
-```
-
-1. O engenheiro entra na plataforma.
-2. Na tela remota (ao lado do formulário), ele mesmo faz login no sistema
-   externo e abre a primeira página. **A plataforma nunca vê nem guarda a senha
-   da CAIXA**, e não interage com CAPTCHA ou MFA.
-3. Preenche o formulário da plataforma e clica em **Preencher primeira página**.
-4. A automação confere se a página aberta está na lista de sistemas
-   permitidos e autorizados, preenche os campos na ordem do mapa e relê cada
-   valor para conferir.
-5. O painel mostra o resultado campo a campo. O engenheiro revisa na tela
-   remota e envia por conta própria.
-
-## Rodar em desenvolvimento (sem Docker)
-
-```bash
-python -m venv venv
-source venv/bin/activate            # Windows: .\venv\Scripts\Activate.ps1
-pip install -r requirements-dev.txt
+```powershell
+py -m venv venv
+.\venv\Scripts\Activate.ps1
+pip install -r requirements.txt
 python -m playwright install chromium
-cp .env.example .env                # Windows: Copy-Item .env.example .env
-python -m scripts.criar_usuario seu@email.com "Seu Nome"
-python app.py
 ```
 
-Abra <http://127.0.0.1:5000>. Neste modo (`MODO_NAVEGADOR=local`) a
-automação abre a página de teste num Chromium descartável e mostra a captura
-do resultado. Para ver o navegador trabalhando, use `NAVEGADOR_HEADLESS=false`.
+## 1. Treinar com o formulário de teste
 
-## Rodar com navegador remoto (Docker)
+Com `ENDERECO = ""` em `configuracao.py`:
 
-```bash
-cp .env.example .env    # defina FLASK_SECRET_KEY
-docker compose up -d --build
-docker compose run --rm app python -m scripts.criar_usuario seu@email.com "Seu Nome"
+```powershell
+.\venv\Scripts\Activate.ps1
+python preencher.py
 ```
 
-Abra <http://localhost:8080>. Só o nginx publica porta; o Chromium (CDP) e a
-tela remota ficam numa rede interna.
+O navegador abre o `formulario.html` e você vê cada campo sendo preenchido.
 
-**Produção (servidor com HTTPS):** siga [docs/PRODUCAO.md](docs/PRODUCAO.md).
+## 2. Usar no sistema real (AutoSimil)
 
-> Nesta primeira versão há **um navegador remoto compartilhado**: um
-> engenheiro por vez. Sessões isoladas por usuário estão no próximo passo.
+**a) Coloque o endereço** em `configuracao.py`, o mesmo que você usa no Chrome:
 
-## Testes
-
-```bash
-pytest
+```python
+ENDERECO = "https://endereco-do-sistema"
 ```
 
-Inclui um teste de ponta a ponta que sobe a plataforma, abre o Chromium,
-preenche a página de teste e confere todos os campos. Também cobre login,
-bloqueio após 5 tentativas, CSRF, validação de dados e a trava de autorização.
+**b) Descubra os campos da tela:**
 
-## Colocar no sistema da CAIXA
+```powershell
+python listar_campos.py
+```
 
-Com a autorização formal em mãos ([docs/MVP01.md](docs/MVP01.md)):
+O navegador abre o sistema. Faça login, abra a tela do formulário e pressione
+**Enter** no terminal. O script mostra os campos encontrados (nome, tipo,
+rótulo e opções) e salva um modelo em `campos_encontrados.json`.
 
-1. No `.env`:
-   ```dotenv
-   URL_INICIAL=<endereço de login do sistema da CAIXA>
-   HOSTS_PERMITIDOS=127.0.0.1,localhost,app,caixa.gov.br
-   AUTOMACAO_AUTORIZADA=true
-   AUTORIZACAO_REFERENCIA=<nº do ofício/termo que autoriza>
-   ```
-2. Suba de novo (ver [docs/PRODUCAO.md](docs/PRODUCAO.md)) e entre na plataforma.
-3. Na tela remota, faça login no sistema da CAIXA e abra a primeira página.
-4. Em **Configurar campos a partir de uma página**, clique em **Mapear campos
-   desta página** e baixe o `mapa_campos.json` gerado (só a estrutura dos
-   campos, nunca os valores).
-5. Revise o arquivo (rótulos, ordem, campos que não devem ser preenchidos),
-   salve em `config/mapa_campos.json` e reinicie com `docker compose up --build`.
+**c) Monte o `dados.json`:** copie o conteúdo de `campos_encontrados.json`
+para `dados.json` e preencha os valores. Apague os campos que o robô não deve
+preencher.
 
-A partir daí o formulário da plataforma mostra os campos da CAIXA e o botão
-**Preencher primeira página** preenche direto na tela remota.
+- Campos de seleção: use o texto da opção como aparece na tela, por exemplo `"Médio"`.
+- Caixas de marcação: use `true` ou `false`, sem aspas.
 
-## Versão anterior
+**d) Preencha:**
 
-O robô local original (executado no computador do engenheiro) foi preservado
-em [`legacy/mvp-local/`](legacy/mvp-local/README.md).
+```powershell
+python preencher.py
+```
+
+Faça login, abra a tela, pressione **Enter** e o robô preenche. Confira tudo
+no navegador antes de salvar.
+
+## Como ele sabe qual campo preencher?
+
+Pelo atributo `name` do campo no HTML. Por exemplo, `<input name="municipio">`
+recebe o valor de `"municipio": "Teresina"` no `dados.json`. Se a tela tiver
+frames (comum em sistemas antigos), o robô procura dentro deles também.
+
+## Se algo não funcionar
+
+- **`[AVISO] Campo 'x' não encontrado`:** o nome no `dados.json` não existe
+  nessa tela. Rode `listar_campos.py` de novo e confira.
+- **Campo preenchido mas o sistema não aceita:** alguns campos têm máscara
+  (CPF, data, dinheiro). Tente o valor no formato que você digitaria na tela.
+- **O sistema abriu a tela em outra aba:** o robô usa a aba mais recente; feche
+  as outras abas antes de pressionar Enter.
+
+## Exercícios para aprender
+
+1. Mude `VELOCIDADE` para `0` e veja a diferença.
+2. Antes do `input(...)` final do `preencher.py`, acrescente
+   `pagina.screenshot(path="resultado.png")` para guardar uma foto do resultado.
+3. Faça o robô ler os dados de uma planilha Excel em vez do `dados.json`
+   (pesquise a biblioteca `openpyxl`).
