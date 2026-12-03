@@ -1,6 +1,0 @@
-playwright
-python-dotenv
-beautifulsoup4
-pydantic
-pandas
-openpyxl
