@@ -4,7 +4,7 @@ from flask import (Blueprint, abort, current_app, jsonify, redirect, render_temp
                    request, send_from_directory, session, url_for)
 
 from plataforma import auth
-from plataforma.automacao import ErroAutomacao, executar
+from plataforma.automacao import ErroAutomacao, executar, mapear
 from plataforma.mapa import MapaInvalido, carregar_mapa, validar_dados
 
 log = logging.getLogger("plataforma.auditoria")
@@ -103,6 +103,18 @@ def api_preencher():
         campos=resultado.campos,
         captura=url_for("rotas.captura", nome=resultado.captura) if resultado.captura else None,
     ), (200 if resultado.sucesso else 207)
+
+
+@bp.post("/api/mapear")
+@auth.exige_login(api=True)
+def api_mapear():
+    """Lê os campos da página aberta no navegador remoto e devolve um rascunho do mapa."""
+    try:
+        rascunho = mapear(_cfg())
+    except ErroAutomacao as exc:
+        return jsonify(sucesso=False, mensagem=str(exc)), 409
+    log.info("mapeamento email=%s campos=%d", session["usuario"]["email"], len(rascunho["campos"]))
+    return jsonify(sucesso=True, mensagem=f"{len(rascunho['campos'])} campos encontrados.", mapa=rascunho)
 
 
 @bp.get("/capturas/<path:nome>")

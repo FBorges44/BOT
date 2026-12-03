@@ -119,3 +119,11 @@ footer { margin-top: 30px; color: var(--texto-suave); font-size: 12px; text-alig
 .alvo label { display: block; margin-top: 18px; font-weight: bold; font-size: 14px; }
 .alvo input, .alvo select, .alvo textarea { margin-top: 7px; border-color: #cbd5e1; border-radius: 6px; }
 .alvo button { margin-top: 25px; padding: 13px; background: var(--azul); color: #fff; border: none; border-radius: 6px; }
+
+/* ---------- Mapeamento de campos ---------- */
+.mapear { margin-top: 22px; border-top: 1px solid #263552; padding-top: 16px; }
+.mapear summary { cursor: pointer; font-size: 13px; color: var(--texto-suave); margin-bottom: 12px; }
+.mapear code { color: #93c5fd; }
+.botao-secundario { background: #263552; }
+.botao-secundario:hover { background: #334466; }
+.previa { margin-top: 10px; max-height: 260px; overflow: auto; background: #0b1324; padding: 10px; border-radius: 8px; font-size: 11px; color: #cbd5e1; }

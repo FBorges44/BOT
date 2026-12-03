@@ -60,6 +60,15 @@
         </form>
 
         <div id="resultado" class="resultado" role="status"></div>
+
+        <details class="mapear">
+            <summary>Configurar campos a partir de uma página</summary>
+            <p class="subtitulo">Abra a página no navegador remoto e clique abaixo. A plataforma lê só a estrutura dos campos (nunca os valores) e gera o arquivo <code>mapa_campos.json</code> para você revisar.</p>
+            <button type="button" class="botao botao-secundario" id="botaoMapear">Mapear campos desta página</button>
+            <p id="statusMapa" class="mensagem"></p>
+            <a id="baixarMapa" class="botao-link" download="mapa_campos.json" hidden>Baixar mapa_campos.json</a>
+            <pre id="previaMapa" class="previa" hidden></pre>
+        </details>
     </section>
 
     <section class="cartao">
