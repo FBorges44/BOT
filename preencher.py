@@ -1,61 +1,56 @@
 """
-Preenche automaticamente o formulario.html com os dados do dados.json.
+Preenche automaticamente o formulário com os dados do dados.json.
 
 Como funciona:
   1. Lê os dados do arquivo dados.json
-  2. Abre o navegador
-  3. Abre o formulario.html
-  4. Para cada dado, procura o campo com o mesmo "name" e preenche
-  5. Espera você conferir e fecha o navegador
+  2. Abre o navegador no sistema (ou no formulario.html de teste)
+  3. Para cada dado, procura o campo com o mesmo "name" e preenche
+  4. Espera você conferir. Quem salva/envia é você.
 
 Para executar:  python preencher.py
 """
 
 import json
-from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
-# Pasta onde este arquivo está (assim o script funciona de qualquer lugar)
-PASTA = Path(__file__).parent
-
+from navegador import PASTA, abrir, achar_campo
 
 # 1. Ler os dados -------------------------------------------------------------
-# O dados.json é um "dicionário": cada chave é o name de um campo do formulário.
+# Cada chave do dados.json é o "name" de um campo do formulário.
 with open(PASTA / "dados.json", encoding="utf-8") as arquivo:
     dados = json.load(arquivo)
 
 
 with sync_playwright() as p:
     # 2. Abrir o navegador ----------------------------------------------------
-    # headless=False -> a janela aparece na tela
-    # slow_mo=500    -> espera meio segundo entre cada ação, para você ver acontecendo
-    navegador = p.chromium.launch(headless=False, slow_mo=500)
-    pagina = navegador.new_page()
+    navegador, pagina = abrir(p)
 
-    # 3. Abrir o formulário ---------------------------------------------------
-    # .as_uri() transforma o caminho do arquivo em um endereço "file:///..."
-    pagina.goto((PASTA / "formulario.html").as_uri())
-
-    # 4. Preencher campo por campo --------------------------------------------
+    # 3. Preencher campo por campo --------------------------------------------
+    preenchidos = 0
     for nome, valor in dados.items():
-        # Procura no HTML o elemento que tem name="..." igual à chave do JSON
-        campo = pagina.locator(f'[name="{nome}"]')
+        campo = achar_campo(pagina, nome)
 
-        if campo.count() == 0:
-            print(f"[AVISO] Campo '{nome}' não existe no formulário. Pulando.")
+        if campo is None:
+            print(f"[AVISO] Campo '{nome}' não encontrado nesta tela. Pulando.")
             continue
 
-        # Caixas de seleção (<select>) usam select_option; os outros usam fill
         tag = campo.evaluate("elemento => elemento.tagName")
-        if tag == "SELECT":
-            campo.select_option(valor)
-        else:
-            campo.fill(valor)
+        tipo = campo.get_attribute("type")
 
+        if tag == "SELECT":
+            campo.select_option(label=valor)          # escolhe pela opção que aparece na tela
+        elif tipo in ("checkbox", "radio"):
+            campo.set_checked(bool(valor))            # no JSON use true ou false
+        else:
+            campo.fill(str(valor))
+
+        preenchidos += 1
         print(f"[OK] {nome}: {valor}")
 
-    # 5. Conferir e fechar ----------------------------------------------------
-    # O script NÃO clica em "Salvar": quem confere e envia é você.
-    input("\nConfira o formulário no navegador e pressione Enter para fechar...")
+    print(f"\n{preenchidos} de {len(dados)} campos preenchidos.")
+
+    # 4. Conferir e fechar ----------------------------------------------------
+    # O robô NÃO clica em salvar/enviar: confira e envie você mesmo.
+    input("Confira o formulário no navegador e pressione Enter para fechar...")
     navegador.close()
