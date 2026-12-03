@@ -16,10 +16,13 @@ websockify --web /usr/share/novnc 6080 127.0.0.1:5900 &
 # usada apenas pelo container 'app'. Esta porta NUNCA deve ser publicada.
 socat TCP-LISTEN:9223,fork,reuseaddr TCP:127.0.0.1:9222 &
 
+# --no-sandbox: o sandbox do Chromium não funciona no perfil padrão do Docker;
+# o isolamento é feito pelo próprio container (usuário sem privilégios, sem portas publicadas).
 while true; do
   chromium \
     --user-data-dir="$PERFIL" \
     --remote-debugging-port=9222 \
+    --no-sandbox \
     --no-first-run --no-default-browser-check \
     --disable-dev-shm-usage --disable-features=Translate \
     --password-store=basic \

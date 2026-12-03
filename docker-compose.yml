@@ -7,9 +7,10 @@ services:
     environment:
       MODO_NAVEGADOR: cdp
       ATRAS_DE_PROXY: "true"
+      ARQUIVO_USUARIOS: /app/dados/usuarios.json
       CDP_URL: http://172.28.0.10:9223
     volumes:
-      - ./config/usuarios.json:/app/config/usuarios.json:ro
+      - dados:/app/dados
       - capturas:/app/capturas
     networks: [interna]
     restart: unless-stopped
@@ -41,4 +42,5 @@ networks:
         - subnet: 172.28.0.0/24
 
 volumes:
+  dados:
   capturas:

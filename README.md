@@ -66,14 +66,14 @@ do resultado. Para ver o navegador trabalhando, use `NAVEGADOR_HEADLESS=false`.
 
 ```bash
 cp .env.example .env    # defina FLASK_SECRET_KEY
-python -m scripts.criar_usuario seu@email.com "Seu Nome"   # cria config/usuarios.json
-docker compose up --build
+docker compose up -d --build
+docker compose run --rm app python -m scripts.criar_usuario seu@email.com "Seu Nome"
 ```
 
 Abra <http://localhost:8080>. Só o nginx publica porta; o Chromium (CDP) e a
-tela remota ficam numa rede interna. Em produção, coloque HTTPS na frente e
-use `AMBIENTE=producao` e `COOKIE_SEGURO=true` (a aplicação se recusa a subir
-sem isso).
+tela remota ficam numa rede interna.
+
+**Produção (servidor com HTTPS):** siga [docs/PRODUCAO.md](docs/PRODUCAO.md).
 
 > Nesta primeira versão há **um navegador remoto compartilhado**: um
 > engenheiro por vez. Sessões isoladas por usuário estão no próximo passo.
@@ -99,7 +99,7 @@ Com a autorização formal em mãos ([docs/MVP01.md](docs/MVP01.md)):
    AUTOMACAO_AUTORIZADA=true
    AUTORIZACAO_REFERENCIA=<nº do ofício/termo que autoriza>
    ```
-2. Suba com `docker compose up --build` e entre na plataforma.
+2. Suba de novo (ver [docs/PRODUCAO.md](docs/PRODUCAO.md)) e entre na plataforma.
 3. Na tela remota, faça login no sistema da CAIXA e abra a primeira página.
 4. Em **Configurar campos a partir de uma página**, clique em **Mapear campos
    desta página** e baixe o `mapa_campos.json` gerado (só a estrutura dos

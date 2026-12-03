@@ -13,7 +13,7 @@ COPY scripts ./scripts
 COPY config/mapa_campos.json ./config/mapa_campos.json
 COPY app.py .
 
-RUN useradd --create-home --uid 1000 app && mkdir -p /app/capturas /app/config && chown -R app /app/capturas /app/config
+RUN useradd --create-home --uid 1000 app && mkdir -p /app/capturas /app/dados && chown -R app /app/capturas /app/dados
 USER app
 
 EXPOSE 8000
