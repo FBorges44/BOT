@@ -107,3 +107,36 @@ form.addEventListener("submit", async (evento) => {
         botao.textContent = "Preencher primeira página";
     }
 });
+
+// ---------- Mapeamento de campos ----------
+const botaoMapear = document.getElementById("botaoMapear");
+const statusMapa = document.getElementById("statusMapa");
+const baixarMapa = document.getElementById("baixarMapa");
+const previaMapa = document.getElementById("previaMapa");
+
+botaoMapear.addEventListener("click", async () => {
+    botaoMapear.disabled = true;
+    statusMapa.className = "mensagem";
+    statusMapa.textContent = "Lendo a página...";
+    try {
+        const resposta = await fetch("/api/mapear", {
+            method: "POST",
+            credentials: "same-origin",
+            headers: { "X-CSRF-Token": form.dataset.csrf },
+        });
+        if (resposta.status === 401) { window.location.href = "/login"; return; }
+        const corpo = await resposta.json();
+        statusMapa.textContent = corpo.mensagem;
+        if (!corpo.sucesso) { statusMapa.className = "mensagem erro"; return; }
+        const texto = JSON.stringify(corpo.mapa, null, 2);
+        previaMapa.textContent = texto;
+        previaMapa.hidden = false;
+        baixarMapa.href = URL.createObjectURL(new Blob([texto], { type: "application/json" }));
+        baixarMapa.hidden = false;
+    } catch (erro) {
+        statusMapa.className = "mensagem erro";
+        statusMapa.textContent = "Falha de comunicação com a plataforma.";
+    } finally {
+        botaoMapear.disabled = false;
+    }
+});

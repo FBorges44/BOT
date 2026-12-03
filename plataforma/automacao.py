@@ -11,9 +11,11 @@ Regras do MVP:
 
 import json
 import logging
+import re
 import threading
 import urllib.request
 import uuid
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 from datetime import datetime
 from urllib.parse import urlparse
@@ -65,8 +67,8 @@ def verificar_permissao(url: str, cfg: Config) -> None:
         )
 
 
-def _escolher_pagina(paginas: list[Page], mapa: Mapa, cfg: Config) -> Page:
-    candidatas = [p for p in paginas if mapa.url_contem and mapa.url_contem in p.url] or paginas
+def _escolher_pagina(paginas: list[Page], url_contem: str, cfg: Config) -> Page:
+    candidatas = [p for p in paginas if url_contem and url_contem in p.url] or paginas
     for p in reversed(candidatas):  # a aba aberta mais recentemente primeiro
         try:
             verificar_permissao(p.url, cfg)
@@ -165,20 +167,130 @@ def _salvar_captura(pagina: Page, cfg: Config) -> str | None:
         return None
 
 
-def executar(mapa: Mapa, dados: dict, cfg: Config) -> Resultado:
-    """Ponto de entrada usado pela rota /api/preencher."""
+@contextmanager
+def _pagina_alvo(cfg: Config, url_contem: str = ""):
+    """Entrega a página em que a automação vai atuar, já com a trava verificada.
+
+    - cdp: a aba que o engenheiro abriu no navegador remoto (sessão dele, não é fechada);
+    - local: um Chromium descartável abrindo URL_ALVO_LOCAL (desenvolvimento/testes).
+    """
     if not _trava.acquire(timeout=1):
-        raise ErroAutomacao("Já existe um preenchimento em andamento. Aguarde e tente novamente.")
+        raise ErroAutomacao("Já existe uma operação em andamento. Aguarde e tente novamente.")
     try:
         with sync_playwright() as pw:
             if cfg.modo_navegador == "cdp":
-                return _executar_cdp(pw, mapa, dados, cfg)
-            return _executar_local(pw, mapa, dados, cfg)
+                try:
+                    ws = endpoint_ws(cfg.cdp_url, cfg.timeout_ms / 1000)
+                except (OSError, ValueError, KeyError) as exc:
+                    raise ErroAutomacao("Navegador remoto indisponível. Tente novamente em instantes.") from exc
+                navegador = pw.chromium.connect_over_cdp(ws, timeout=cfg.timeout_ms)
+                paginas = [p for ctx in navegador.contexts for p in ctx.pages]
+                pagina = _escolher_pagina(paginas, url_contem, cfg)
+                pagina.bring_to_front()
+                yield pagina
+            else:
+                verificar_permissao(cfg.url_alvo_local, cfg)
+                opcoes = {"headless": cfg.navegador_headless}
+                if cfg.chrome_executavel:
+                    opcoes["executable_path"] = cfg.chrome_executavel
+                navegador = pw.chromium.launch(**opcoes)
+                try:
+                    pagina = navegador.new_context().new_page()
+                    pagina.goto(cfg.url_alvo_local, wait_until="domcontentloaded", timeout=cfg.timeout_ms)
+                    yield pagina
+                finally:
+                    navegador.close()
     except ErroPlaywright as exc:
         log.exception("Erro do Playwright")
         raise ErroAutomacao("Não foi possível comunicar com o navegador remoto.") from exc
     finally:
         _trava.release()
+
+
+def executar(mapa: Mapa, dados: dict, cfg: Config) -> Resultado:
+    """Preenche a primeira página (rota /api/preencher)."""
+    with _pagina_alvo(cfg, mapa.url_contem) as pagina:
+        resultado = preencher_pagina(pagina, mapa, dados, cfg)
+        resultado.captura = _salvar_captura(pagina, cfg)
+        return resultado
+
+
+# Lê a estrutura (nunca os valores) dos campos editáveis visíveis da página.
+_JS_MAPEAR = """
+() => {
+  const visivel = e => !!(e.offsetWidth || e.offsetHeight || e.getClientRects().length);
+  const limpa = t => (t || '').replace(/\\s+/g, ' ').replace(/[*:]\\s*$/, '').trim();
+  const rotulo = e => {
+    if (e.id) { const l = document.querySelector(`label[for="${CSS.escape(e.id)}"]`); if (l) return limpa(l.innerText); }
+    const pai = e.closest('label'); if (pai) return limpa(pai.innerText);
+    if (e.getAttribute('aria-label')) return limpa(e.getAttribute('aria-label'));
+    if (e.title) return limpa(e.title);
+    if (e.placeholder) return limpa(e.placeholder);
+    const celula = e.closest('td'); if (celula && celula.previousElementSibling) return limpa(celula.previousElementSibling.innerText);
+    return '';
+  };
+  const ignorar = new Set(['hidden','submit','button','reset','image','file','password']);
+  return [...document.querySelectorAll('input, select, textarea')]
+    .filter(e => visivel(e) && !e.disabled && !e.readOnly && !ignorar.has((e.type || '').toLowerCase()))
+    .map(e => ({
+      tag: e.tagName.toLowerCase(), type: (e.type || '').toLowerCase(),
+      name: e.getAttribute('name'), id: e.id || null, rotulo: rotulo(e),
+      obrigatorio: e.required || e.getAttribute('aria-required') === 'true',
+      maxlength: e.maxLength > 0 ? e.maxLength : null,
+      opcoes: e.tagName === 'SELECT' ? [...e.options].filter(o => o.value !== '').map(o => o.value) : [],
+    }));
+}
+"""
+
+
+def _seletor(c: dict) -> str | None:
+    if c.get("name"):
+        return f'[name="{c["name"]}"]'
+    if c.get("id"):
+        return f'[id="{c["id"]}"]'
+    return None
+
+
+def _tipo(c: dict) -> str:
+    if c["tag"] == "select":
+        return "selecao"
+    if c["tag"] == "textarea":
+        return "texto_longo"
+    return {"checkbox": "caixa_marcacao", "number": "numero", "date": "data"}.get(c["type"], "texto")
+
+
+def mapear(cfg: Config) -> dict:
+    """Gera um rascunho de mapa_campos.json a partir da página aberta (rota /api/mapear)."""
+    with _pagina_alvo(cfg) as pagina:
+        brutos = pagina.evaluate(_JS_MAPEAR)
+        titulo = pagina.title()
+        caminho = urlparse(pagina.url).path
+
+    campos, usados = [], set()
+    for c in brutos:
+        seletor = _seletor(c)
+        if not seletor or seletor in usados or c["type"] == "radio":
+            continue  # sem identificador estável, repetido ou grupo de rádio (mapear à mão)
+        usados.add(seletor)
+        ident = re.sub(r"[^a-z0-9_]", "_", (c.get("name") or c.get("id")).lower()).strip("_")
+        campo = {
+            "id": ident, "rotulo": c["rotulo"] or ident, "seletor": seletor,
+            "tipo": _tipo(c), "obrigatorio": bool(c["obrigatorio"]),
+        }
+        if c.get("maxlength") and campo["tipo"] in {"texto", "texto_longo"}:
+            campo["tamanho_max"] = c["maxlength"]
+        if campo["tipo"] == "selecao":
+            campo["opcoes"] = c["opcoes"]
+        campos.append(campo)
+
+    if not campos:
+        raise ErroAutomacao("Nenhum campo editável encontrado nesta página.")
+    return {
+        "_comentario": "Rascunho gerado automaticamente. Revise rótulos, remova campos que não devem ser preenchidos e ajuste a ordem.",
+        "pagina": titulo or "Primeira página",
+        "url_contem": caminho,
+        "campos": campos,
+    }
 
 
 def endpoint_ws(cdp_url: str, timeout_s: float = 5) -> str:
@@ -195,35 +307,3 @@ def endpoint_ws(cdp_url: str, timeout_s: float = 5) -> str:
     return ws._replace(netloc=base.netloc).geturl()
 
 
-def _executar_cdp(pw, mapa: Mapa, dados: dict, cfg: Config) -> Resultado:
-    # Conecta ao Chromium do container 'navegador' (porta CDP acessível só na rede interna).
-    try:
-        ws = endpoint_ws(cfg.cdp_url, cfg.timeout_ms / 1000)
-    except (OSError, ValueError, KeyError) as exc:
-        raise ErroAutomacao("Navegador remoto indisponível. Tente novamente em instantes.") from exc
-    navegador = pw.chromium.connect_over_cdp(ws, timeout=cfg.timeout_ms)
-    paginas = [p for ctx in navegador.contexts for p in ctx.pages]
-    pagina = _escolher_pagina(paginas, mapa, cfg)
-    pagina.bring_to_front()
-    resultado = preencher_pagina(pagina, mapa, dados, cfg)
-    resultado.captura = _salvar_captura(pagina, cfg)
-    # Não fechamos o navegador: a sessão é do engenheiro, que vai conferir a página.
-    return resultado
-
-
-def _executar_local(pw, mapa: Mapa, dados: dict, cfg: Config) -> Resultado:
-    # Modo de desenvolvimento: abre a página de teste num Chromium descartável.
-    verificar_permissao(cfg.url_alvo_local, cfg)
-    opcoes = {"headless": cfg.navegador_headless}
-    if cfg.chrome_executavel:
-        opcoes["executable_path"] = cfg.chrome_executavel
-    navegador = pw.chromium.launch(**opcoes)
-    try:
-        contexto = navegador.new_context()  # contexto isolado, descartado ao final
-        pagina = contexto.new_page()
-        pagina.goto(cfg.url_alvo_local, wait_until="domcontentloaded", timeout=cfg.timeout_ms)
-        resultado = preencher_pagina(pagina, mapa, dados, cfg)
-        resultado.captura = _salvar_captura(pagina, cfg)
-        return resultado
-    finally:
-        navegador.close()

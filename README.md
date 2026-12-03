@@ -88,11 +88,27 @@ Inclui um teste de ponta a ponta que sobe a plataforma, abre o Chromium,
 preenche a página de teste e confere todos os campos. Também cobre login,
 bloqueio após 5 tentativas, CSRF, validação de dados e a trava de autorização.
 
-## Trocar a página de teste pela primeira página real
+## Colocar no sistema da CAIXA
 
-Tudo é dirigido por `config/mapa_campos.json`: para cada campo, o rótulo
-mostrado ao engenheiro, o seletor na página, o tipo e as regras de validação.
-O passo a passo está em [docs/MVP01.md](docs/MVP01.md#2-mapear-a-primeira-página).
+Com a autorização formal em mãos ([docs/MVP01.md](docs/MVP01.md)):
+
+1. No `.env`:
+   ```dotenv
+   URL_INICIAL=<endereço de login do sistema da CAIXA>
+   HOSTS_PERMITIDOS=127.0.0.1,localhost,app,caixa.gov.br
+   AUTOMACAO_AUTORIZADA=true
+   AUTORIZACAO_REFERENCIA=<nº do ofício/termo que autoriza>
+   ```
+2. Suba com `docker compose up --build` e entre na plataforma.
+3. Na tela remota, faça login no sistema da CAIXA e abra a primeira página.
+4. Em **Configurar campos a partir de uma página**, clique em **Mapear campos
+   desta página** e baixe o `mapa_campos.json` gerado (só a estrutura dos
+   campos, nunca os valores).
+5. Revise o arquivo (rótulos, ordem, campos que não devem ser preenchidos),
+   salve em `config/mapa_campos.json` e reinicie com `docker compose up --build`.
+
+A partir daí o formulário da plataforma mostra os campos da CAIXA e o botão
+**Preencher primeira página** preenche direto na tela remota.
 
 ## Versão anterior
 

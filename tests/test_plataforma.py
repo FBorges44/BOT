@@ -143,3 +143,20 @@ def test_endpoint_ws_reescreve_host(monkeypatch):
     ws = automacao.endpoint_ws("http://172.28.0.10:9223")
     assert ws == "ws://172.28.0.10:9223/devtools/browser/abc"
     assert capturado == {"host": "localhost", "url": "http://172.28.0.10:9223/json/version"}
+
+
+def test_mapear_gera_rascunho_valido(logado, servidor, tmp_path):
+    import json as _json
+
+    r = logado.post("/api/mapear", headers={"X-CSRF-Token": logado.csrf})
+    corpo = r.get_json()
+    assert r.status_code == 200, corpo
+    mapa = corpo["mapa"]
+    ids = [c["id"] for c in mapa["campos"]]
+    assert ids[:3] == ["municipio", "estado", "endereco"] and len(ids) == 9
+    assert next(c for c in mapa["campos"] if c["id"] == "tipo_imovel")["opcoes"] == ["Residencial", "Comercial"]
+    assert mapa["campos"][0]["rotulo"] == "Município"
+    # O rascunho é aceito pelo carregador de mapas e não contém botões
+    arq = tmp_path / "rascunho.json"
+    arq.write_text(_json.dumps(mapa), encoding="utf-8")
+    assert len(carregar_mapa(arq).campos) == 9
