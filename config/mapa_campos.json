@@ -1,0 +1,79 @@
+{
+  "_comentario": "Mapa da PRIMEIRA PÁGINA a ser preenchida. Enquanto não temos o print do sistema da CAIXA, ele aponta para a página de teste /alvo-teste. Quando o print chegar, troque 'pagina', 'url_contem' e a lista 'campos' — a interface e a automação se ajustam sozinhas.",
+  "pagina": "Página de teste (substituir pela 1ª página do sistema da CAIXA)",
+  "url_contem": "/alvo-teste",
+  "campos": [
+    {
+      "id": "municipio",
+      "rotulo": "Município",
+      "seletor": "[name=\"municipio\"]",
+      "tipo": "texto",
+      "obrigatorio": true,
+      "tamanho_max": 120
+    },
+    {
+      "id": "estado",
+      "rotulo": "UF",
+      "seletor": "[name=\"estado\"]",
+      "tipo": "texto",
+      "obrigatorio": true,
+      "tamanho_max": 2,
+      "padrao": "^[A-Za-z]{2}$",
+      "dica": "Sigla com 2 letras, ex.: PI"
+    },
+    {
+      "id": "endereco",
+      "rotulo": "Endereço",
+      "seletor": "[name=\"endereco\"]",
+      "tipo": "texto",
+      "obrigatorio": true,
+      "tamanho_max": 200
+    },
+    {
+      "id": "tipo_imovel",
+      "rotulo": "Tipo de imóvel",
+      "seletor": "[name=\"tipo_imovel\"]",
+      "tipo": "selecao",
+      "obrigatorio": true,
+      "opcoes": ["Residencial", "Comercial"]
+    },
+    {
+      "id": "area_construida",
+      "rotulo": "Área construída (m²)",
+      "seletor": "[name=\"area_construida\"]",
+      "tipo": "numero",
+      "obrigatorio": true
+    },
+    {
+      "id": "area_terreno",
+      "rotulo": "Área do terreno (m²)",
+      "seletor": "[name=\"area_terreno\"]",
+      "tipo": "numero",
+      "obrigatorio": false
+    },
+    {
+      "id": "padrao_construtivo",
+      "rotulo": "Padrão construtivo",
+      "seletor": "[name=\"padrao_construtivo\"]",
+      "tipo": "selecao",
+      "obrigatorio": true,
+      "opcoes": ["Baixo", "Médio", "Alto"]
+    },
+    {
+      "id": "estado_conservacao",
+      "rotulo": "Estado de conservação",
+      "seletor": "[name=\"estado_conservacao\"]",
+      "tipo": "selecao",
+      "obrigatorio": true,
+      "opcoes": ["Ruim", "Regular", "Bom", "Excelente"]
+    },
+    {
+      "id": "observacoes",
+      "rotulo": "Observações",
+      "seletor": "[name=\"observacoes\"]",
+      "tipo": "texto_longo",
+      "obrigatorio": false,
+      "tamanho_max": 2000
+    }
+  ]
+}

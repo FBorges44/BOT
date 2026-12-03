@@ -1,0 +1,121 @@
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+:root {
+    --fundo: #101c32;
+    --cartao: #1c2a42;
+    --borda: #40516b;
+    --texto-suave: #aab8cc;
+    --azul: #2563eb;
+    --azul-escuro: #1d4ed8;
+    --verde: #22c55e;
+    --vermelho: #f87171;
+    --amarelo: #fbbf24;
+}
+
+body { font-family: Arial, sans-serif; background: var(--fundo); color: #fff; min-height: 100vh; }
+
+/* ---------- Marca ---------- */
+.brand { display: flex; align-items: center; gap: 12px; }
+.brand-icon {
+    background: var(--azul); width: 45px; height: 45px; display: flex;
+    justify-content: center; align-items: center; border-radius: 10px; font-size: 24px; font-weight: bold;
+}
+.brand h2 { font-size: 18px; }
+.brand span { font-size: 10px; color: var(--texto-suave); }
+
+/* ---------- Login ---------- */
+.login-container { min-height: 100vh; display: flex; justify-content: center; align-items: center; padding: 20px; }
+.login-card {
+    width: 100%; max-width: 430px; background: var(--cartao); padding: 35px;
+    border-radius: 18px; box-shadow: 0 15px 50px rgba(0,0,0,.25);
+}
+.login-card .brand { margin-bottom: 45px; }
+.welcome { margin-bottom: 30px; }
+.welcome h1 { font-size: 27px; margin-bottom: 10px; }
+.welcome p { color: var(--texto-suave); font-size: 14px; line-height: 1.5; }
+
+/* ---------- Formulários ---------- */
+.form-group { margin-bottom: 18px; }
+.form-group label { display: block; font-size: 13px; margin-bottom: 8px; }
+.form-group .obrigatorio { color: var(--vermelho); }
+.form-group .dica { display: block; font-size: 11px; color: var(--texto-suave); margin-top: 5px; }
+.form-group .erro-campo { display: block; font-size: 12px; color: var(--vermelho); margin-top: 5px; min-height: 0; }
+.form-group.com-erro input, .form-group.com-erro select, .form-group.com-erro textarea { border-color: var(--vermelho); }
+
+input, select, textarea {
+    width: 100%; padding: 12px; border: 1px solid var(--borda); border-radius: 8px;
+    outline: none; font-size: 14px; font-family: inherit; background: #fff; color: #111;
+}
+textarea { min-height: 90px; resize: vertical; }
+input:focus, select:focus, textarea:focus { border-color: #3b82f6; box-shadow: 0 0 0 3px rgba(59,130,246,.15); }
+input[type="checkbox"] { width: auto; }
+
+.password-container { display: flex; background: #fff; border-radius: 8px; align-items: center; }
+.password-container input { border: none; }
+.password-container button { border: none; background: #fff; color: var(--azul); padding: 12px; cursor: pointer; }
+
+.botao {
+    width: 100%; padding: 15px; background: var(--azul); border: none; border-radius: 8px;
+    color: #fff; font-size: 15px; font-weight: bold; cursor: pointer; transition: .2s;
+}
+.botao:hover { background: var(--azul-escuro); }
+.botao:disabled { background: #475569; cursor: wait; }
+.botao-link { background: none; border: none; color: var(--texto-suave); cursor: pointer; font-size: 13px; text-decoration: underline; }
+
+.mensagem { margin-top: 15px; font-size: 13px; text-align: center; }
+.mensagem.erro { color: var(--vermelho); }
+
+footer { margin-top: 30px; color: var(--texto-suave); font-size: 12px; text-align: center; }
+
+/* ---------- Painel ---------- */
+.topo {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 16px 28px; background: var(--cartao); border-bottom: 1px solid #263552;
+}
+.topo .usuario { display: flex; align-items: center; gap: 14px; font-size: 13px; color: var(--texto-suave); }
+
+.painel { display: grid; grid-template-columns: minmax(320px, 440px) 1fr; gap: 24px; padding: 24px 28px; }
+.cartao { background: var(--cartao); border-radius: 14px; padding: 24px; }
+.cartao h1 { font-size: 20px; margin-bottom: 6px; }
+.cartao h2 { font-size: 16px; margin-bottom: 12px; }
+.cartao .subtitulo { color: var(--texto-suave); font-size: 13px; margin-bottom: 20px; line-height: 1.5; }
+
+.passos { list-style: none; counter-reset: passo; margin-bottom: 18px; }
+.passos li { counter-increment: passo; font-size: 13px; color: var(--texto-suave); padding: 4px 0 4px 28px; position: relative; }
+.passos li::before {
+    content: counter(passo); position: absolute; left: 0; top: 3px; width: 19px; height: 19px;
+    border-radius: 50%; background: #263552; color: #fff; font-size: 11px; text-align: center; line-height: 19px;
+}
+
+.aviso { background: #263552; border-left: 3px solid var(--amarelo); padding: 10px 12px; font-size: 12px; color: #dbe4f0; border-radius: 6px; margin-bottom: 18px; line-height: 1.5; }
+
+.tela-remota { width: 100%; height: 72vh; border: 1px solid #263552; border-radius: 10px; background: #0b1324; }
+.sem-tela { display: flex; align-items: center; justify-content: center; text-align: center; color: var(--texto-suave); font-size: 13px; padding: 20px; }
+
+.resultado { margin-top: 18px; border-radius: 10px; padding: 14px; font-size: 13px; display: none; }
+.resultado.ok { display: block; background: rgba(34,197,94,.12); border: 1px solid var(--verde); }
+.resultado.falha { display: block; background: rgba(248,113,113,.12); border: 1px solid var(--vermelho); }
+.resultado ul { list-style: none; margin-top: 10px; }
+.resultado li { padding: 3px 0; }
+.resultado .ok-campo::before { content: "✔ "; color: var(--verde); }
+.resultado .falha-campo::before { content: "✖ "; color: var(--vermelho); }
+.resultado a { color: #93c5fd; }
+.com-captura { overflow: auto; height: auto; min-height: 72vh; padding: 12px; }
+.com-captura .captura { margin-top: 0; }
+.captura { width: 100%; margin-top: 12px; border-radius: 8px; border: 1px solid #263552; }
+
+@media (max-width: 900px) {
+    .painel { grid-template-columns: 1fr; padding: 16px; }
+    .tela-remota { height: 60vh; }
+}
+@media (max-width: 480px) {
+    .login-card { padding: 25px; }
+    .welcome h1 { font-size: 23px; }
+}
+
+/* ---------- Página de teste (simula o sistema externo) ---------- */
+.alvo { background: #f1f5f9; color: #1e293b; padding: 40px; }
+.alvo .container { max-width: 650px; margin: auto; background: #fff; padding: 30px; border-radius: 12px; }
+.alvo label { display: block; margin-top: 18px; font-weight: bold; font-size: 14px; }
+.alvo input, .alvo select, .alvo textarea { margin-top: 7px; border-color: #cbd5e1; border-radius: 6px; }
+.alvo button { margin-top: 25px; padding: 13px; background: var(--azul); color: #fff; border: none; border-radius: 6px; }
