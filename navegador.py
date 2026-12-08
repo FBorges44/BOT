@@ -7,8 +7,11 @@ from configuracao import ENDERECO, VELOCIDADE
 PASTA = Path(__file__).parent
 
 
-def abrir(playwright):
-    """Abre o navegador no sistema (ou no formulário de teste) e devolve a página."""
+def abrir(playwright, arquivo_treino="formulario.html"):
+    """Abre o navegador no sistema (ou no formulário de teste) e devolve a página.
+
+    arquivo_treino: formulário desta pasta usado quando ENDERECO está vazio.
+    """
     navegador = playwright.chromium.launch(headless=False, slow_mo=VELOCIDADE)
     contexto = navegador.new_context()
     pagina = contexto.new_page()
@@ -20,7 +23,7 @@ def abrir(playwright):
         # Se o sistema abriu a tela em outra aba, usamos a aba mais recente.
         pagina = contexto.pages[-1]
     else:
-        pagina.goto((PASTA / "formulario.html").as_uri())
+        pagina.goto((PASTA / arquivo_treino).as_uri())
 
     return navegador, pagina
 

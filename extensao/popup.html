@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <style>
+        body { font-family: Arial, sans-serif; width: 300px; margin: 0; padding: 14px; font-size: 13px; color: #1d1d1d; }
+        h1 { font-size: 15px; margin: 0 0 10px; color: #005ca9; }
+        label { display: block; margin-top: 8px; font-weight: bold; }
+        input, select { width: 100%; box-sizing: border-box; padding: 6px; margin-top: 3px; border: 1px solid #aaa; border-radius: 4px; }
+        button { width: 100%; margin-top: 12px; padding: 9px; background: #e07b00; color: #fff; border: 0; border-radius: 4px; font-weight: bold; cursor: pointer; }
+        ul { padding-left: 0; list-style: none; margin: 10px 0 0; }
+        li { margin: 3px 0; }
+        .ok { color: #1a7f37; } .erro { color: #b00; }
+        .lembrete { margin-top: 10px; padding: 8px; background: #fff4e0; border-radius: 4px; }
+    </style>
+</head>
+<body>
+    <h1>Seus dados pessoais</h1>
+
+    <label>CPF <input id="cpf" placeholder="000.000.000-00"></label>
+    <label>Data de nascimento <input id="data_nascimento" placeholder="DD/MM/AAAA"></label>
+    <label>Telefone celular <input id="telefone_celular" placeholder="(00) 00000-0000"></label>
+    <label>Renda bruta mensal <input id="renda_bruta_mensal" placeholder="3.500,00"></label>
+    <label>3 anos ou mais de FGTS?
+        <select id="fgts_3_anos_ou_mais">
+            <option value="">(não responder)</option><option value="sim">Sim</option><option value="nao">Não</option>
+        </select>
+    </label>
+    <label>Mais de um comprador/dependente?
+        <select id="mais_de_um_comprador">
+            <option value="">(não responder)</option><option value="sim">Sim</option><option value="nao">Não</option>
+        </select>
+    </label>
+
+    <button id="preencher">Preencher esta tela</button>
+    <ul id="resultado"></ul>
+
+    <script src="popup.js"></script>
+</body>
+</html>

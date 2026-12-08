@@ -354,5 +354,76 @@ preencher.py
 
 ---
 
-[]ndo você apertar Enter entre um imóvel e
-   outro.
+## 12. Tela "Seus dados pessoais" (Simulação completa)
+
+Essa tela é diferente: é um site moderno, sem `name` fixo nos campos e com
+máscaras (CPF, data, telefone, dinheiro). Por isso ela tem um robô próprio,
+o `preencher_dados_pessoais.py`, que acha os campos **pelo que aparece na tela**
+(o texto de exemplo dentro do campo, como `000.000.000-00`) e clica nos cartões
+de Sim/Não pelo texto da opção.
+
+1. Preencha o `dados_pessoais.json`:
+
+   ```json
+   {
+     "cpf": "123.456.789-09",
+     "data_nascimento": "15/03/1990",
+     "telefone_celular": "(86) 99999-1234",
+     "renda_bruta_mensal": "3.500,00",
+     "fgts_3_anos_ou_mais": true,
+     "mais_de_um_comprador": false
+   }
+   ```
+
+   - CPF, data e telefone: pode escrever com ou sem pontos e traços.
+   - Renda: `"3.500,00"`, `"3500"` ou `3500` dão todos **R$ 3.500,00**.
+   - As duas perguntas: `true` = Sim, `false` = Não. Apague a linha para o robô
+     não responder.
+
+2. Treine primeiro com `ENDERECO = ""` em `configuracao.py`: o robô abre o
+   `formulario_dados_pessoais.html`, uma imitação da tela.
+3. Rode `python preencher_dados_pessoais.py`. No sistema real, abra a tela
+   "Seus dados pessoais" e aperte Enter no terminal.
+
+**O robô não marca** "Autorizo a CAIXA a coletar..." (é o consentimento do
+cliente) e **não clica em Continuar** (isso manda o código por SMS para o
+celular do cliente). Esses dois passos são sempre seus.
+
+> Não envie para o GitHub um `dados_pessoais.json` com dados reais.
+
+---
+
+## 13. Extensão do Chrome (roda direto no sistema da CAIXA)
+
+A pasta `extensao/` faz a mesma coisa que o `preencher_dados_pessoais.py`, só
+que **dentro do seu Chrome de sempre**, já logado. Não precisa de Python nem
+de terminal.
+
+### Instalar (só na primeira vez)
+
+1. No Chrome, abra `chrome://extensions`.
+2. Ligue o **Modo do desenvolvedor** (canto superior direito).
+3. Clique em **Carregar sem compactação** e escolha a pasta `extensao`.
+4. Clique no ícone de quebra-cabeça da barra do Chrome e **fixe** a extensão
+   "Laudo.AI - Preencher dados pessoais".
+
+### Usar
+
+1. No sistema da CAIXA, abra a tela **Seus dados pessoais**.
+2. Clique no ícone da extensão.
+3. Digite os dados do cliente e clique em **Preencher esta tela**.
+4. O popup mostra ✔ para cada item preenchido e ⚠ para o que precisa conferir.
+5. Confira, marque **"Autorizo a CAIXA..."** e clique em **Continuar** você mesmo.
+
+Os dados digitados no popup **não ficam guardados**: somem quando ele fecha.
+
+### Arquivos
+
+| Arquivo | Para que serve |
+| --- | --- |
+| `manifest.json` | Apresenta a extensão para o Chrome (nome e permissões) |
+| `popup.html` / `popup.js` | A janelinha onde você digita os dados |
+| `preencher.js` | Roda dentro da tela da CAIXA e preenche os campos |
+
+Depois de mudar algum arquivo, clique em **Recarregar** (↻) na extensão, em
+`chrome://extensions`.
