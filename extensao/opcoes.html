@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <title>Laudo.AI - Dados do cliente</title>
+    <style>
+        body { font-family: Arial, sans-serif; max-width: 460px; margin: 30px auto; padding: 0 16px; color: #1d1d1d; font-size: 14px; }
+        h1 { font-size: 19px; color: #005ca9; }
+        label { display: block; margin-top: 12px; font-weight: bold; }
+        input, select { width: 100%; box-sizing: border-box; padding: 8px; margin-top: 4px; border: 1px solid #aaa; border-radius: 4px; font-size: 14px; }
+        .botoes { display: flex; gap: 10px; margin-top: 18px; }
+        button { flex: 1; padding: 10px; border: 0; border-radius: 4px; font-weight: bold; cursor: pointer; }
+        #salvar { background: #e07b00; color: #fff; }
+        #limpar { background: #eee; }
+        #aviso { margin-top: 12px; min-height: 18px; color: #1a7f37; font-weight: bold; }
+        .dica { margin-top: 20px; padding: 10px; background: #e5f0f9; border-radius: 4px; line-height: 1.4; }
+    </style>
+</head>
+<body>
+    <h1>Dados do cliente</h1>
+    <p>Salve aqui os dados. Depois, na tela "Seus dados pessoais" da CAIXA,
+       é só <b>clicar no ícone da extensão</b>.</p>
+
+    <label>CPF <input id="cpf" placeholder="000.000.000-00"></label>
+    <label>Data de nascimento <input id="data_nascimento" placeholder="DD/MM/AAAA"></label>
+    <label>Telefone celular <input id="telefone_celular" placeholder="(00) 00000-0000"></label>
+    <label>Renda bruta mensal <input id="renda_bruta_mensal" placeholder="3.500,00"></label>
+    <label>3 anos ou mais de FGTS?
+        <select id="fgts_3_anos_ou_mais">
+            <option value="">(não responder)</option><option value="sim">Sim</option><option value="nao">Não</option>
+        </select>
+    </label>
+    <label>Mais de um comprador/dependente?
+        <select id="mais_de_um_comprador">
+            <option value="">(não responder)</option><option value="sim">Sim</option><option value="nao">Não</option>
+        </select>
+    </label>
+
+    <div class="botoes">
+        <button id="salvar">Salvar</button>
+        <button id="limpar">Apagar dados</button>
+    </div>
+    <p id="aviso"></p>
+
+    <div class="dica">
+        Para voltar a esta página: clique com o <b>botão direito</b> no ícone da
+        extensão → <b>Opções</b>.<br>
+        Os dados ficam só neste computador. Clique em <b>Apagar dados</b> quando
+        terminar o atendimento do cliente.
+    </div>
+
+    <script src="opcoes.js"></script>
+</body>
+</html>
