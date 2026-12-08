@@ -393,11 +393,11 @@ celular do cliente). Esses dois passos são sempre seus.
 
 ---
 
-## 13. Extensão do Chrome (roda direto no sistema da CAIXA)
+## 13. Extensão do Chrome (um clique no sistema da CAIXA)
 
-A pasta `extensao/` faz a mesma coisa que o `preencher_dados_pessoais.py`, só
-que **dentro do seu Chrome de sempre**, já logado. Não precisa de Python nem
-de terminal.
+A pasta `extensao/` preenche a tela **Seus dados pessoais** direto no seu
+Chrome de sempre, já logado, com **um clique** no ícone. Não precisa de Python
+nem de terminal.
 
 ### Instalar (só na primeira vez)
 
@@ -407,23 +407,38 @@ de terminal.
 4. Clique no ícone de quebra-cabeça da barra do Chrome e **fixe** a extensão
    "Laudo.AI - Preencher dados pessoais".
 
+### Salvar os dados do cliente
+
+1. Clique com o **botão direito** no ícone da extensão → **Opções**.
+   (No primeiro clique, sem dados salvos, essa página abre sozinha.)
+2. Preencha CPF, data, telefone, renda e as duas perguntas.
+3. Clique em **Salvar**.
+
 ### Usar
 
 1. No sistema da CAIXA, abra a tela **Seus dados pessoais**.
-2. Clique no ícone da extensão.
-3. Digite os dados do cliente e clique em **Preencher esta tela**.
-4. O popup mostra ✔ para cada item preenchido e ⚠ para o que precisa conferir.
-5. Confira, marque **"Autorizo a CAIXA..."** e clique em **Continuar** você mesmo.
+2. **Clique no ícone da extensão.** Pronto: a tela é preenchida.
+3. O ícone mostra o resultado:
 
-Os dados digitados no popup **não ficam guardados**: somem quando ele fecha.
+   | No ícone | Significado |
+   | --- | --- |
+   | `6/6` verde | Tudo preenchido |
+   | `4/6` laranja | Algo ficou faltando: passe o mouse no ícone para ver o quê |
+   | `!` vermelho | Não deu para acessar a aba |
+
+4. Confira, marque **"Autorizo a CAIXA..."** e clique em **Continuar** você mesmo.
+
+Os dados ficam guardados **só neste computador**, no próprio Chrome. Na página
+de Opções, use **Apagar dados** ao terminar o atendimento do cliente.
 
 ### Arquivos
 
 | Arquivo | Para que serve |
 | --- | --- |
 | `manifest.json` | Apresenta a extensão para o Chrome (nome e permissões) |
-| `popup.html` / `popup.js` | A janelinha onde você digita os dados |
+| `background.js` | Responde ao clique no ícone e mostra o resultado nele |
+| `opcoes.html` / `opcoes.js` | Página onde você salva os dados do cliente |
 | `preencher.js` | Roda dentro da tela da CAIXA e preenche os campos |
 
-Depois de mudar algum arquivo, clique em **Recarregar** (↻) na extensão, em
-`chrome://extensions`.
+Depois de atualizar os arquivos (`git pull`), clique em **Recarregar** (↻) na
+extensão, em `chrome://extensions`.

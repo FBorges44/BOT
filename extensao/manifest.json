@@ -1,11 +1,10 @@
 {
   "manifest_version": 3,
   "name": "Laudo.AI - Preencher dados pessoais",
-  "version": "1.0",
-  "description": "Preenche a tela 'Seus dados pessoais' (Simulação completa) da CAIXA. Não marca o consentimento e não clica em Continuar.",
-  "permissions": ["activeTab", "scripting"],
-  "action": {
-    "default_title": "Preencher dados pessoais",
-    "default_popup": "popup.html"
-  }
+  "version": "2.0",
+  "description": "Um clique no ícone preenche a tela 'Seus dados pessoais' da CAIXA com os dados salvos. Não marca o consentimento e não clica em Continuar.",
+  "permissions": ["activeTab", "scripting", "storage"],
+  "background": { "service_worker": "background.js" },
+  "options_page": "opcoes.html",
+  "action": { "default_title": "Clique para preencher a tela com os dados salvos" }
 }
