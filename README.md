@@ -6,10 +6,10 @@ segue até o fim. Roda no seu Chrome de sempre, sem Python e sem terminal.
 
 **Telas automatizadas hoje:**
 
-1. **Sobre o imóvel**: tipo, o que deseja, valor, estado, cidade e as duas perguntas
-2. **Seus dados pessoais**: CPF, data de nascimento, telefone, renda, as duas
+1. **Seus dados pessoais**: CPF, data de nascimento, telefone, renda, as duas
    perguntas e "Autorizo a CAIXA..."
-3. *(código por SMS: o robô espera você digitar)*
+2. *(código por SMS: o robô espera você digitar)*
+3. **Sobre o imóvel**: tipo, o que deseja, valor, estado, cidade e as duas perguntas
 4. **Modalidades**: a modalidade escolhida
 
 Depois da última tela cadastrada, o robô para e avisa em que tela chegou.
@@ -56,7 +56,7 @@ treino/
 1. **Salve os dados:** botão direito no ícone da extensão → **Opções** →
    preencha → **Salvar**. (Sem dados salvos, o primeiro clique no ícone já
    abre essa página.) Campo em branco = o robô não mexe nele.
-2. Abra a **primeira tela** da Simulação completa (Sobre o imóvel).
+2. Abra a **primeira tela** da Simulação completa (**Seus dados pessoais**).
 3. **Clique no ícone da extensão.** Um aviso no canto da página mostra o
    andamento.
 4. Quando aparecer o aviso do 📱 **código por SMS**, digite o código que o
@@ -157,7 +157,7 @@ Depois de mudar, clique em **↻ Recarregar** na extensão.
 
 | Problema | O que fazer |
 | --- | --- |
-| "Esta tela não está cadastrada" logo no começo | Abra a primeira tela da simulação (ou cadastre a tela em `campos.js`) |
+| "Esta tela não está cadastrada" logo no começo | Abra a primeira tela da simulação, Seus dados pessoais (ou cadastre a tela em `campos.js`) |
 | "não encontrado nesta tela" | O texto da tela mudou: confira `rotulo`, `placeholder` ou `secao` em `campos.js` |
 | "não achei ... na lista" | Confira como a opção está escrita na tela (ex.: a cidade) |
 | "a tela não avançou" | A página mostrou um erro: veja a mensagem, corrija e clique no ícone de novo |

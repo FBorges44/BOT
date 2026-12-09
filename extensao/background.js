@@ -93,7 +93,7 @@ async function automatizar(aba) {
         const onde = t && t.cabecalho ? `"${t.cabecalho}"` : "esta tela";
         fim = feitas.length
           ? [`✔ Pronto! Preenchi ${feitas.length} tela(s): ${feitas.join(" → ")}.\nCheguei em ${onde}.`, VERDE]
-          : [`Esta tela (${onde}) não está cadastrada. Abra a primeira tela da simulação e clique de novo.`, LARANJA];
+          : [`Esta tela (${onde}) não está cadastrada. Abra a primeira tela da simulação (Seus dados pessoais) e clique de novo.`, LARANJA];
         break;
       }
       if (feitas.includes(t.titulo)) {

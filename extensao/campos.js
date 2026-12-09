@@ -2,7 +2,10 @@
 // A página de Opções, o clique no ícone e o preenchimento leem daqui.
 // Para automatizar uma tela ou um campo novo, mexa só aqui e recarregue a extensão.
 //
-// Cada tela é reconhecida pelo TÍTULO grande no topo dela.
+// Ordem da Simulação completa: Seus dados pessoais -> (código por SMS) ->
+// Sobre o imóvel -> Modalidades. Mantenha a lista nessa ordem: é a ordem da
+// página de Opções. (O robô reconhece cada tela pelo TÍTULO grande no topo
+// dela, então funciona mesmo começando do meio.)
 // O robô preenche os campos na ordem da lista e depois clica em "Continuar".
 //
 // Tipos de campo:
@@ -20,6 +23,24 @@
 
 self.LAUDO_TELAS = [
   {
+    titulo: "Seus dados pessoais",
+    // Depois do Continuar, a CAIXA manda um código por SMS para o cliente.
+    // O robô espera (até 10 minutos) você digitar o código e seguir.
+    aguardarCodigo: true,
+    campos: [
+      { chave: "cpf",                tipo: "digitos",  rotulo: "CPF",                placeholder: "000.000.000-00" },
+      { chave: "data_nascimento",    tipo: "data",     rotulo: "Data de nascimento", placeholder: "DD/MM/AAAA" },
+      { chave: "telefone_celular",   tipo: "digitos",  rotulo: "Telefone celular",   placeholder: "(00) 00000-0000" },
+      { chave: "renda_bruta_mensal", tipo: "dinheiro", rotulo: "Renda bruta mensal", placeholder: "R$ 0,00" },
+      { chave: "fgts_3_anos_ou_mais", tipo: "escolha", pergunta: "3 anos ou mais de trabalho com FGTS?",
+        secao: "Você tem, somando todos os empregos", opcoes: ["Sim, tenho 3 anos ou mais", "Não, tenho menos de 3 anos"] },
+      { chave: "mais_de_um_comprador", tipo: "escolha", pergunta: "Mais de um comprador e/ou dependente?",
+        secao: "Possui mais de um comprador", opcoes: ["Sim, tenho!", "Não, só eu"] },
+      { chave: "autorizacao", tipo: "marcar", texto: "Autorizo a CAIXA",
+        pergunta: "O cliente autorizou a CAIXA a coletar e armazenar os dados dele (marcar \"Autorizo a CAIXA...\")" },
+    ],
+  },
+  {
     titulo: "Sobre o imóvel",
     campos: [
       { chave: "tipo_imovel", tipo: "escolha", pergunta: "Tipo de imóvel",
@@ -36,24 +57,6 @@ self.LAUDO_TELAS = [
         secao: "Você já recebeu algum subsídio do governo", opcoes: ["Sim", "Não"] },
       { chave: "outro_imovel", tipo: "escolha", pergunta: "Possui outro imóvel na mesma cidade?",
         secao: "Você possui outro imóvel na mesma cidade", opcoes: ["Sim, tenho!", "Não tenho"] },
-    ],
-  },
-  {
-    titulo: "Seus dados pessoais",
-    // Depois do Continuar, a CAIXA manda um código por SMS para o cliente.
-    // O robô espera (até 10 minutos) você digitar o código e seguir.
-    aguardarCodigo: true,
-    campos: [
-      { chave: "cpf",                tipo: "digitos",  rotulo: "CPF",                placeholder: "000.000.000-00" },
-      { chave: "data_nascimento",    tipo: "data",     rotulo: "Data de nascimento", placeholder: "DD/MM/AAAA" },
-      { chave: "telefone_celular",   tipo: "digitos",  rotulo: "Telefone celular",   placeholder: "(00) 00000-0000" },
-      { chave: "renda_bruta_mensal", tipo: "dinheiro", rotulo: "Renda bruta mensal", placeholder: "R$ 0,00" },
-      { chave: "fgts_3_anos_ou_mais", tipo: "escolha", pergunta: "3 anos ou mais de trabalho com FGTS?",
-        secao: "Você tem, somando todos os empregos", opcoes: ["Sim, tenho 3 anos ou mais", "Não, tenho menos de 3 anos"] },
-      { chave: "mais_de_um_comprador", tipo: "escolha", pergunta: "Mais de um comprador e/ou dependente?",
-        secao: "Possui mais de um comprador", opcoes: ["Sim, tenho!", "Não, só eu"] },
-      { chave: "autorizacao", tipo: "marcar", texto: "Autorizo a CAIXA",
-        pergunta: "O cliente autorizou a CAIXA a coletar e armazenar os dados dele (marcar \"Autorizo a CAIXA...\")" },
     ],
   },
   {
