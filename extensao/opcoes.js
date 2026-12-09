@@ -1,8 +1,8 @@
-// Página de Opções: monta o formulário a partir do campos.js e guarda os
-// dados do cliente no próprio Chrome (chrome.storage.local, só neste computador).
+// Página de Opções: monta o formulário a partir do campos.js (uma seção por
+// tela) e guarda os dados no próprio Chrome (chrome.storage.local, só neste computador).
 
-const { textos: TEXTOS, perguntas: PERGUNTAS } = self.LAUDO_CAMPOS;
-const CHAVES = [...TEXTOS, ...PERGUNTAS].map((c) => c.chave);
+const TELAS = self.LAUDO_TELAS;
+const CAMPOS = TELAS.flatMap((t) => t.campos);
 const caixa = document.getElementById("campos");
 const aviso = (t) => { document.getElementById("aviso").textContent = t; };
 
@@ -12,38 +12,47 @@ function criar(tag, props = {}, filhos = []) {
   return el;
 }
 
-// Monta os campos
-for (const c of TEXTOS) {
-  const exemplo = c.tipo === "dinheiro" ? "3.500,00" : c.placeholder;
-  caixa.append(criar("label", {}, [c.rotulo, criar("input", { id: c.chave, placeholder: exemplo })]));
+function exemplo(c) {
+  if (c.tipo === "dinheiro") return "200.000,00";
+  return c.exemplo || c.placeholder || "";
 }
-for (const c of PERGUNTAS) {
-  const lista = criar("select", { id: c.chave }, [
-    criar("option", { value: "", textContent: "(não responder)" }),
-    criar("option", { value: "sim", textContent: c.sim }),
-    criar("option", { value: "nao", textContent: c.nao }),
-  ]);
-  caixa.append(criar("label", {}, [c.pergunta, lista]));
+
+// Monta uma seção por tela
+for (const tela of TELAS) {
+  caixa.append(criar("h2", { textContent: tela.titulo }));
+  for (const c of tela.campos) {
+    if (c.tipo === "escolha") {
+      const lista = criar("select", { id: c.chave }, [
+        criar("option", { value: "", textContent: "(não responder)" }),
+        ...c.opcoes.map((o) => criar("option", { value: o, textContent: o })),
+      ]);
+      caixa.append(criar("label", {}, [c.pergunta, lista]));
+    } else if (c.tipo === "marcar") {
+      caixa.append(criar("label", { className: "marcar" }, [criar("input", { id: c.chave, type: "checkbox" }), c.pergunta]));
+    } else {
+      caixa.append(criar("label", {}, [c.rotulo, criar("input", { id: c.chave, placeholder: exemplo(c) })]));
+    }
+  }
 }
 
 async function carregar() {
-  const d = await chrome.storage.local.get(CHAVES);
-  for (const c of TEXTOS) document.getElementById(c.chave).value = d[c.chave] || "";
-  for (const c of PERGUNTAS) {
-    const v = d[c.chave];
-    document.getElementById(c.chave).value = v === true ? "sim" : v === false ? "nao" : "";
+  const d = await chrome.storage.local.get(CAMPOS.map((c) => c.chave));
+  for (const c of CAMPOS) {
+    const el = document.getElementById(c.chave);
+    if (c.tipo === "marcar") el.checked = d[c.chave] === true;
+    else if (c.tipo === "escolha" && typeof d[c.chave] === "boolean") el.value = c.opcoes[d[c.chave] ? 0 : 1];
+    else el.value = d[c.chave] ?? "";
   }
 }
 
 document.getElementById("salvar").addEventListener("click", async () => {
   const d = {};
-  for (const c of TEXTOS) d[c.chave] = document.getElementById(c.chave).value.trim();
-  for (const c of PERGUNTAS) {
-    const v = document.getElementById(c.chave).value;
-    d[c.chave] = v === "" ? null : v === "sim";
+  for (const c of CAMPOS) {
+    const el = document.getElementById(c.chave);
+    d[c.chave] = c.tipo === "marcar" ? (el.checked || null) : el.value.trim();
   }
   await chrome.storage.local.set(d);
-  aviso("✔ Dados salvos. Agora é só clicar no ícone da extensão na tela da CAIXA.");
+  aviso("✔ Dados salvos. Abra a primeira tela da simulação e clique no ícone da extensão.");
 });
 
 document.getElementById("limpar").addEventListener("click", async () => {

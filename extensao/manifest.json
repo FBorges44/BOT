@@ -1,10 +1,11 @@
 {
   "manifest_version": 3,
-  "name": "Laudo.AI - Preencher dados pessoais",
-  "version": "2.0",
-  "description": "Um clique no ícone preenche a tela 'Seus dados pessoais' da CAIXA com os dados salvos. Não marca o consentimento e não clica em Continuar.",
+  "name": "Laudo.AI - Simulação CAIXA",
+  "version": "3.0",
+  "description": "Um clique no ícone percorre a Simulação completa da CAIXA: preenche cada tela com os dados salvos e clica em Continuar até o fim.",
   "permissions": ["activeTab", "scripting", "storage"],
+  "host_permissions": ["https://*.caixa.gov.br/*"],
   "background": { "service_worker": "background.js" },
   "options_page": "opcoes.html",
-  "action": { "default_title": "Clique para preencher a tela com os dados salvos" }
+  "action": { "default_title": "Laudo.AI: clique para preencher a simulação" }
 }

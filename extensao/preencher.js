@@ -1,16 +1,21 @@
-// Roda DENTRO da página da CAIXA (e de cada frame dela), depois do campos.js.
-// Define window.__laudoPreencher(dados), que preenche o que encontrar nesta
-// página e devolve a lista de resultados.
-//
-// NÃO marca "Autorizo a CAIXA..." e NÃO clica em "Continuar".
+// Roda DENTRO da página da CAIXA (e de cada frame dela).
+// Não decide nada sozinho: só oferece as ações que o background.js usa.
+//   __laudo.tela(titulos)          qual tela cadastrada está aberta
+//   __laudo.preencher(campos, d)   preenche os campos da tela
+//   __laudo.continuar()            clica em "Continuar"
+//   __laudo.aviso(texto, cor)      mostra um aviso no canto da página
+// Cada ação devolve null quando "não é neste frame".
 
 (() => {
-  const { textos: CAMPOS_TEXTO, perguntas: PERGUNTAS } = self.LAUDO_CAMPOS;
-
-  const soDigitos = (t) => String(t).replace(/\D/g, "");
+  // ---------- texto ----------
   const normal = (t) => (t || "").replace(/\s+/g, " ").trim();
-  const semAsterisco = (t) => normal(t).replace(/\s*\*$/, "");
+  // compara sem diferenciar maiúsculas, acentos, tipos de traço e o "*" do fim
+  const chave = (t) => normal(t).replace(/\s*\*$/, "").replace(/[‐-―−]/g, "-")
+    .normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+  const igual = (a, b) => chave(a) === chave(b);
+  const soDigitos = (t) => String(t).replace(/\D/g, "");
   const visivel = (el) => !!(el && (el.offsetWidth || el.offsetHeight || el.getClientRects().length));
+  const pausa = (ms) => new Promise((r) => setTimeout(r, ms));
 
   // "3.500,00" / "3500" / "3500,5"  ->  "350000" / "350000" / "350050"
   function digitosDinheiro(valor) {
@@ -20,108 +25,252 @@
     return soDigitos(t.slice(0, i)) + (soDigitos(t.slice(i + 1)) + "00").slice(0, 2);
   }
 
-  // ---------- achar os elementos ----------
-  function acharCampo({ placeholder, rotulo }) {
-    // 1) pelo texto de exemplo dentro do campo
-    for (const el of document.querySelectorAll("input[placeholder]")) {
-      if (normal(el.placeholder) === placeholder && visivel(el)) return el;
+  // Espera até "teste()" devolver algo (ou o tempo acabar)
+  async function esperar(teste, ms = 8000) {
+    for (const fim = Date.now() + ms; ; await pausa(200)) {
+      const r = teste();
+      if (r || Date.now() > fim) return r;
     }
-    // 2) pelo rótulo: aria-label ou <label> ligado ao campo
-    for (const el of document.querySelectorAll("input")) {
+  }
+
+  // ---------- achar elementos ----------
+  // Elementos visíveis cujo texto é exatamente "texto" (o mais "de dentro" vem por último)
+  function comTexto(texto, raiz = document.body) {
+    return [...raiz.querySelectorAll("*")].filter(
+      (el) => !["SCRIPT", "STYLE", "OPTION"].includes(el.tagName) && visivel(el) && igual(el.innerText, texto)
+    );
+  }
+
+  // Acha o controle pelo rótulo: aria-label/<label>, ou subindo a partir do
+  // texto do rótulo até o primeiro bloco que tenha UM controle só
+  function acharControle(rotulo, seletor) {
+    for (const el of document.querySelectorAll(seletor)) {
       const nomes = [el.getAttribute("aria-label"), ...[...(el.labels || [])].map((l) => l.innerText)];
-      if (nomes.some((t) => semAsterisco(t) === rotulo) && visivel(el)) return el;
+      if (visivel(el) && nomes.some((n) => igual(n, rotulo))) return el;
     }
-    // 3) pelo texto escrito perto do campo (ex.: "CPF *" em cima dele)
-    for (const el of document.querySelectorAll("label, span, p, div, strong")) {
-      if (el.children.length > 2 || semAsterisco(el.innerText) !== rotulo) continue;
-      let caixa = el.parentElement;
-      for (let n = 0; caixa && n < 3; n++, caixa = caixa.parentElement) {
-        const campos = [...caixa.querySelectorAll("input")].filter(visivel);
-        if (campos.length === 1) return campos[0];
+    for (const texto of comTexto(rotulo).reverse()) {
+      let caixa = texto.parentElement;
+      for (let n = 0; caixa && n < 4; n++, caixa = caixa.parentElement) {
+        const achados = [...caixa.querySelectorAll(seletor)].filter(visivel);
+        if (achados.length === 1) return achados[0];
+        if (achados.length > 1) break;
       }
     }
     return null;
   }
 
-  function acharOpcao(texto) {
-    // o elemento mais "de dentro" que tem exatamente esse texto
-    let achado = null;
-    for (const el of document.querySelectorAll("body *")) {
-      if (normal(el.innerText) === texto && visivel(el)) achado = el;
+  function acharCampoTexto(item) {
+    if (item.placeholder) {
+      for (const el of document.querySelectorAll("input[placeholder]")) {
+        if (visivel(el) && igual(el.placeholder, item.placeholder)) return el;
+      }
     }
-    return achado;
+    return acharControle(item.rotulo, "input");
   }
 
-  // ---------- ações ----------
-  // Muda o valor de um jeito que React/Angular/Vue percebem
+  // Acha a opção "texto" dentro da seção cujo título começa com "secao"
+  function acharOpcao(secao, texto) {
+    const titulos = [...document.body.querySelectorAll("*")]
+      .filter((el) => visivel(el) && chave(el.innerText).startsWith(chave(secao)))
+      .sort((a, b) => a.innerText.length - b.innerText.length);
+    for (const titulo of titulos.slice(0, 3)) {
+      let caixa = titulo.parentElement;
+      for (let n = 0; caixa && n < 8; n++, caixa = caixa.parentElement) {
+        const opcoes = comTexto(texto, caixa);
+        if (opcoes.length) return opcoes[opcoes.length - 1];
+      }
+    }
+    return null;
+  }
+
+  // ---------- ações de baixo nível ----------
   function definirValor(campo, valor) {
-    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set;
-    setter.call(campo, valor);
+    const proto = campo instanceof HTMLSelectElement ? HTMLSelectElement.prototype : HTMLInputElement.prototype;
+    Object.getOwnPropertyDescriptor(proto, "value").set.call(campo, valor);
     campo.dispatchEvent(new Event("input", { bubbles: true }));
+    campo.dispatchEvent(new Event("change", { bubbles: true }));
   }
 
-  // Digita caractere por caractere, como uma pessoa (funciona com máscaras)
-  function digitar(campo, texto) {
+  // Digita caractere por caractere, como uma pessoa (funciona com máscaras e React)
+  function digitar(campo, texto, sair = true) {
     campo.focus();
-    campo.select();
-    if (!document.execCommand("delete")) definirValor(campo, "");
+    campo.select?.();
+    if (!document.execCommand("delete") && campo.value) definirValor(campo, "");
     for (const c of texto) {
       const antes = campo.value;
       campo.dispatchEvent(new KeyboardEvent("keydown", { key: c, bubbles: true }));
       if (!document.execCommand("insertText", false, c) || campo.value === antes) {
-        definirValor(campo, campo.value + c);
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(campo, campo.value + c);
+        campo.dispatchEvent(new Event("input", { bubbles: true }));
       }
       campo.dispatchEvent(new KeyboardEvent("keyup", { key: c, bubbles: true }));
     }
-    campo.dispatchEvent(new Event("change", { bubbles: true }));
-    campo.blur(); // muitos sites só validam ao sair do campo
+    if (sair) {
+      campo.dispatchEvent(new Event("change", { bubbles: true }));
+      campo.blur(); // muitos sites só validam ao sair do campo
+    }
   }
 
+  function clicar(el) {
+    for (const tipo of ["pointerdown", "mousedown", "pointerup", "mouseup"]) {
+      el.dispatchEvent(new MouseEvent(tipo, { bubbles: true, cancelable: true, view: window }));
+    }
+    el.click();
+  }
+
+  // ---------- um campo de cada tipo ----------
   function preencherTexto(item, valor) {
-    const campo = acharCampo(item);
-    if (!campo) return null; // não está neste frame
+    const campo = acharCampoTexto(item);
+    if (!campo) return null;
     const esperado =
       item.tipo === "texto" ? String(valor).trim() :
       item.tipo === "dinheiro" ? digitosDinheiro(valor) : soDigitos(valor);
-    const naTela = () => (item.tipo === "texto" ? normal(campo.value) : soDigitos(campo.value));
 
     if (campo.type === "date") {
       definirValor(campo, `${esperado.slice(4, 8)}-${esperado.slice(2, 4)}-${esperado.slice(0, 2)}`);
-      campo.dispatchEvent(new Event("change", { bubbles: true }));
       return { ok: true, texto: `${item.rotulo}: ${campo.value}` };
     }
     digitar(campo, esperado);
-    return naTela() === normal(esperado)
+    const naTela = item.tipo === "texto" ? normal(campo.value) : soDigitos(campo.value);
+    return naTela === normal(esperado)
       ? { ok: true, texto: `${item.rotulo}: ${campo.value}` }
       : { ok: false, texto: `${item.rotulo}: ficou "${campo.value}", confira` };
   }
 
-  function responder(item, valor) {
-    const texto = valor ? item.sim : item.nao;
-    const opcao = acharOpcao(texto);
-    if (!opcao) return null;
-    const clicavel = opcao.closest("label, button, [role=radio], [role=button]") || opcao;
-    clicavel.click();
-    const radio = clicavel.querySelector("input[type=radio]") ||
-      (clicavel.matches("label") && clicavel.control) || null;
-    if (radio && !radio.checked) return { ok: false, texto: `${texto}: cliquei, mas não marcou, confira` };
-    return { ok: true, texto };
+  async function escolherNaLista(item, valor) {
+    const controle = acharControle(item.rotulo, "select, input, [role=combobox], [aria-haspopup]");
+    if (!controle) return null;
+
+    // Lista comum do HTML (<select>): espera as opções carregarem (a Cidade
+    // só carrega depois do Estado) e escolhe pelo texto
+    if (controle.tagName === "SELECT") {
+      const opcao = await esperar(() => [...controle.options].find((o) => igual(o.text, valor) || igual(o.value, valor)));
+      if (!opcao) return { ok: false, texto: `${item.rotulo}: não achei "${valor}" na lista` };
+      definirValor(controle, opcao.value);
+      return { ok: true, texto: `${item.rotulo}: ${opcao.text.trim()}` };
+    }
+
+    // Lista "desenhada" pelo site: abre, digita para filtrar (se der) e clica na opção.
+    // Ela pode estar bloqueada carregando (a Cidade, logo depois do Estado):
+    // enquanto nenhuma opção aparecer, o robô tenta abrir de novo a cada segundo.
+    const bloqueada = () => controle.disabled || controle.getAttribute("aria-disabled") === "true";
+    const opcoesVisiveis = () => [...document.querySelectorAll("[role=option], [role=listbox] *, li")].filter(visivel);
+    let ultimaTentativa = 0;
+    const opcao = await esperar(() => {
+      const certa = opcoesVisiveis().filter((el) => igual(el.innerText, valor));
+      if (certa.length) return certa[certa.length - 1];
+      if (!bloqueada() && !opcoesVisiveis().length && Date.now() - ultimaTentativa > 1000) {
+        ultimaTentativa = Date.now();
+        clicar(controle);
+        if (controle.tagName === "INPUT" && !controle.readOnly) digitar(controle, String(valor), false);
+      }
+      return null;
+    }, 12000);
+    if (!opcao) {
+      document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+      return { ok: false, texto: `${item.rotulo}: não achei "${valor}" na lista` };
+    }
+    clicar(opcao);
+    await pausa(300);
+    return { ok: true, texto: `${item.rotulo}: ${normal(opcao.innerText)}` };
   }
 
-  window.__laudoPreencher = (dados) => {
-    const resultados = [];
-    for (const item of CAMPOS_TEXTO) {
-      const valor = dados[item.chave];
-      if (valor === undefined || valor === null || valor === "") continue;
-      const r = preencherTexto(item, valor);
-      if (r) resultados.push({ chave: item.chave, ...r });
+  // O botão de rádio do cartão: sobe a partir do texto até achar UM rádio
+  function radioDe(el) {
+    for (let caixa = el, n = 0; caixa && n < 5; n++, caixa = caixa.parentElement) {
+      const radios = caixa.querySelectorAll("input[type=radio], [role=radio]");
+      if (radios.length === 1) return radios[0];
+      if (radios.length > 1) return null;
     }
-    for (const item of PERGUNTAS) {
+    return null;
+  }
+  const marcadoRadio = (r) => (r.matches("input") ? r.checked : r.getAttribute("aria-checked") === "true");
+
+  function escolherOpcao(item, valor) {
+    const opcao = acharOpcao(item.secao, valor);
+    if (!opcao) return null;
+    clicar(opcao.closest("label, button, [role=radio], [role=button], [role=option]") || opcao);
+    const radio = radioDe(opcao);
+    if (radio && !marcadoRadio(radio)) clicar(radio); // segunda tentativa: no próprio rádio
+    if (radio && !marcadoRadio(radio)) return { ok: false, texto: `${valor}: cliquei, mas não marcou, confira` };
+    return { ok: true, texto: valor };
+  }
+
+  function marcar(item, valor) {
+    const texto = [...document.querySelectorAll("label, span, p, div")]
+      .filter((el) => visivel(el) && chave(el.innerText).startsWith(chave(item.texto)))
+      .sort((a, b) => a.innerText.length - b.innerText.length)[0];
+    if (!texto) return null;
+    let caixa = texto, alvo = null;
+    for (let n = 0; caixa && n < 4 && !alvo; n++, caixa = caixa.parentElement) {
+      alvo = caixa.querySelector("input[type=checkbox], [role=checkbox]");
+    }
+    if (!alvo) return { ok: false, texto: `"${item.texto}...": não achei a caixa de marcação` };
+    const marcado = () => (alvo.matches("input") ? alvo.checked : alvo.getAttribute("aria-checked") === "true");
+    // Não autorizado nas Opções: o robô não mexe, só confere se você marcou na página
+    if (!valor) {
+      return marcado()
+        ? { ok: true, texto: `"${item.texto}...": já estava marcado na página` }
+        : { ok: false, texto: `"${item.texto}..." não está marcado. Se o cliente autorizou, marque na página ou nas Opções e clique no ícone de novo` };
+    }
+    if (!marcado()) clicar(alvo);
+    return marcado()
+      ? { ok: true, texto: `"${item.texto}...": marcado` }
+      : { ok: false, texto: `"${item.texto}...": não consegui marcar, confira` };
+  }
+
+  // ---------- ações usadas pelo background.js ----------
+  // Qual tela cadastrada está aberta? Se nenhuma, devolve o título que há na página.
+  function tela(titulos) {
+    const cabecalhos = [...document.querySelectorAll("h1, h2, h3, [role=heading]")].filter(visivel);
+    for (const t of titulos) if (cabecalhos.some((h) => igual(h.innerText, t))) return { titulo: t };
+    return cabecalhos.length ? { titulo: null, cabecalho: normal(cabecalhos[0].innerText) } : null;
+  }
+
+  async function preencher(campos, dados) {
+    const resultados = [];
+    for (const item of campos) {
       const valor = dados[item.chave];
-      if (valor === undefined || valor === null) continue;
-      const r = responder(item, valor);
+      // campo em branco nas Opções: o robô não mexe (a caixa de marcação ele sempre confere)
+      if ((valor === undefined || valor === null || valor === "") && item.tipo !== "marcar") continue;
+      let r;
+      if (item.tipo === "lista") r = await escolherNaLista(item, valor);
+      else if (item.tipo === "escolha") r = escolherOpcao(item, valor);
+      else if (item.tipo === "marcar") r = marcar(item, valor);
+      else r = preencherTexto(item, valor);
       if (r) resultados.push({ chave: item.chave, ...r });
+      await pausa(250); // dá tempo de a tela reagir (campos que aparecem, listas que carregam)
     }
     return resultados;
-  };
+  }
+
+  async function continuar() {
+    const botao = [...document.querySelectorAll("button, [role=button], input[type=submit], a")]
+      .find((b) => visivel(b) && chave(b.innerText || b.value).startsWith("continuar"));
+    if (!botao) return null;
+    const ativo = await esperar(() => !(botao.disabled || botao.getAttribute("aria-disabled") === "true"), 3000);
+    if (!ativo) return { ok: false, texto: "O botão Continuar está desativado: falta algum campo obrigatório" };
+    clicar(botao);
+    return { ok: true, texto: "Continuar" };
+  }
+
+  function aviso(texto, cor = "#005ca9") {
+    if (window.top !== window) return null;
+    let caixa = document.getElementById("laudo-ai-aviso");
+    if (!caixa) {
+      caixa = document.createElement("div");
+      caixa.id = "laudo-ai-aviso";
+      caixa.style.cssText = "position:fixed;top:16px;right:16px;z-index:2147483647;max-width:360px;" +
+        "padding:12px 14px;border-radius:8px;color:#fff;font:14px/1.4 Arial,sans-serif;" +
+        "box-shadow:0 4px 14px rgba(0,0,0,.25);white-space:pre-line;cursor:pointer";
+      caixa.title = "Clique para fechar";
+      caixa.onclick = () => caixa.remove();
+      document.body.appendChild(caixa);
+    }
+    caixa.style.background = cor;
+    caixa.textContent = "Laudo.AI\n" + texto;
+    return true;
+  }
+
+  window.__laudo = { tela, preencher, continuar, aviso };
 })();
