@@ -221,10 +221,27 @@
 
   // ---------- ações usadas pelo background.js ----------
   // Qual tela cadastrada está aberta? Se nenhuma, devolve o título que há na página.
+  //
+  // O título é reconhecido pelo TAMANHO DA LETRA (20px ou mais), e não pela
+  // tag: o site da CAIXA não usa <h1>. O tamanho também evita confundir com a
+  // barra de etapas do topo ("Dados pessoais — Dados do imóvel — Modalidades"),
+  // que tem letra pequena.
+  function titulosDaPagina() {
+    const lista = [];
+    for (const el of document.body.querySelectorAll("*")) {
+      const t = el.textContent;
+      if (!t || t.length > 100 || ["SCRIPT", "STYLE", "OPTION"].includes(el.tagName)) continue;
+      if (el.id === "laudo-ai-aviso" || el.closest("#laudo-ai-aviso")) continue;
+      const tamanho = parseFloat(getComputedStyle(el).fontSize);
+      if (tamanho >= 20 && visivel(el) && normal(el.innerText)) lista.push({ texto: normal(el.innerText), tamanho });
+    }
+    return lista.sort((a, b) => b.tamanho - a.tamanho);
+  }
+
   function tela(titulos) {
-    const cabecalhos = [...document.querySelectorAll("h1, h2, h3, [role=heading]")].filter(visivel);
-    for (const t of titulos) if (cabecalhos.some((h) => igual(h.innerText, t))) return { titulo: t };
-    return cabecalhos.length ? { titulo: null, cabecalho: normal(cabecalhos[0].innerText) } : null;
+    const grandes = titulosDaPagina();
+    for (const t of titulos) if (grandes.some((g) => igual(g.texto, t))) return { titulo: t };
+    return grandes.length ? { titulo: null, cabecalho: grandes[0].texto } : null;
   }
 
   async function preencher(campos, dados) {
