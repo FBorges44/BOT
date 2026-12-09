@@ -52,7 +52,7 @@ document.getElementById("salvar").addEventListener("click", async () => {
     d[c.chave] = c.tipo === "marcar" ? (el.checked || null) : el.value.trim();
   }
   await chrome.storage.local.set(d);
-  aviso("✔ Dados salvos. Abra a primeira tela da simulação e clique no ícone da extensão.");
+  aviso("✔ Dados salvos. Abra a primeira tela da simulação (Seus dados pessoais) e clique no ícone da extensão.");
 });
 
 document.getElementById("limpar").addEventListener("click", async () => {

@@ -4,7 +4,9 @@
 <meta charset="UTF-8">
 <title>Treino - Simulação completa</title>
 <!--
-  Imitação da "Simulação completa" da CAIXA para testar a extensão sem o
+  Imitação da "Simulação completa" da CAIXA, na ordem real: Seus dados
+  pessoais -> código por SMS -> Sobre o imóvel -> Modalidades -> resultado.
+  para testar a extensão sem o
   sistema real. Como no site: as telas trocam sem recarregar a página, os
   campos não têm "name", há máscaras, cartões clicáveis, uma lista de Cidade
   "desenhada" que só carrega depois do Estado, validação no Continuar e uma
@@ -39,8 +41,8 @@
 </head>
 <body>
 
-<!-- ===================== 1. Sobre o imóvel ===================== -->
-<section class="tela ativa" id="t1">
+<!-- ===================== 2. Sobre o imóvel (depois do código) ===================== -->
+<section class="tela" id="t1">
   <span class="selo">Simulação completa</span>
   <h1>Sobre o imóvel</h1>
   <p class="sub">Informe as características do imóvel que você deseja financiar</p>
@@ -90,12 +92,12 @@
       <label class="cartao"><input type="radio" name="outro"><span>Não tenho</span><i class="bolinha"></i></label>
     </div>
   </div>
-  <div class="botoes"><button>← Voltar</button><button class="continuar" data-proxima="t2">Continuar →</button></div>
+  <div class="botoes"><button>← Voltar</button><button class="continuar" data-proxima="t3">Continuar →</button></div>
   <p class="erro"></p>
 </section>
 
-<!-- ===================== 2. Seus dados pessoais ===================== -->
-<section class="tela" id="t2">
+<!-- ===================== 1. Seus dados pessoais (primeira tela) ===================== -->
+<section class="tela ativa" id="t2">
   <span class="selo">Simulação completa</span>
   <h1>Seus dados pessoais</h1>
   <p class="sub">Precisamos de algumas informações básicas sobre você</p>
@@ -133,7 +135,7 @@
   <h1>Confirme seu telefone</h1>
   <p class="sub">Digite o código de 6 dígitos que enviamos por SMS (no treino: 123456)</p>
   <div class="campo" style="max-width:240px;margin:auto"><input type="text" id="codigo" maxlength="6"></div>
-  <div class="botoes"><span></span><button class="confirmar continuar" style="background:#005ca9">Confirmar</button></div>
+  <div class="botoes"><span></span><button class="confirmar continuar" style="background:#005ca9" data-proxima="t1">Confirmar</button></div>
   <p class="erro"></p>
 </section>
 
@@ -226,7 +228,7 @@
     if (!VALIDAR[tela.id]()) { erro.textContent = "Preencha todos os campos obrigatórios."; return; }
     erro.textContent = "";
     // o sistema demora um pouco para responder
-    setTimeout(() => ir(b.dataset.proxima || "t3"), 600);
+    setTimeout(() => ir(b.dataset.proxima), 600);
   }));
 </script>
 </body>
