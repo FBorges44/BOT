@@ -9,8 +9,8 @@
   para testar a extensão sem o
   sistema real. Como no site: as telas trocam sem recarregar a página, o
   título não é <h1>, há uma barra de etapas no topo, os campos não têm "name", há máscaras, cartões clicáveis, uma lista de Cidade
-  "desenhada" que só carrega depois do Estado, validação no Continuar e uma
-  tela de código por SMS (no treino o código é 123456).
+  "desenhada" que só carrega depois do Estado, validação no Continuar campos de data e
+  renda "teimosos" e uma tela de código por SMS (no treino o código é 123456).
 -->
 <style>
   body { font-family: Arial, sans-serif; margin: 0; padding: 30px; color: #1d1d1d; }
@@ -106,9 +106,9 @@
   <h3>Informações básicas</h3>
   <div class="grade">
     <div class="campo"><span>CPF *</span><input type="text" placeholder="000.000.000-00" data-mascara="cpf"></div>
-    <div class="campo"><span>Data de nascimento *</span><input type="text" placeholder="DD/MM/AAAA" data-mascara="data"></div>
+    <div class="campo"><span>Data de nascimento *</span><input type="text" placeholder="DD/MM/AAAA" id="nasc"></div>
     <div class="campo"><span>Telefone celular *</span><input type="text" placeholder="(00) 00000-0000" data-mascara="telefone"></div>
-    <div class="campo"><span>Renda bruta mensal *</span><input type="text" placeholder="R$ 0,00" data-mascara="dinheiro"></div>
+    <div class="campo"><span>Renda bruta mensal *</span><input type="text" placeholder="R$ 0,00" id="renda"></div>
   </div>
   <h3>Informações adicionais</h3>
   <div class="pergunta">
@@ -182,6 +182,25 @@
     valor: reais,
   };
   $$("[data-mascara]").forEach((c) => c.addEventListener("input", () => { c.value = mascaras[c.dataset.mascara](so(c.value)); }));
+
+  // Campos "teimosos", como em sites feitos com bibliotecas de componentes:
+  // - Data: só aceita COLAR (como os campos de data "por partes")
+  // - Renda: só aceita teclas (keypress); ignora texto inserido de outro jeito
+  function teimoso(campo, aoTeclar, aoColar) {
+    let valor = "";
+    const mostrar = (v) => { valor = v; campo.value = v; };
+    campo.addEventListener("beforeinput", (e) => e.preventDefault());
+    campo.addEventListener("input", () => { campo.value = valor; });
+    campo.addEventListener("keydown", (e) => { if (e.key === "Backspace") mostrar(aoTeclar(valor, null)); });
+    campo.addEventListener("keypress", (e) => { if (aoTeclar) { e.preventDefault(); mostrar(aoTeclar(valor, e.key)); } });
+    campo.addEventListener("paste", (e) => { if (aoColar) { e.preventDefault(); mostrar(aoColar(e.clipboardData.getData("text/plain"))); } });
+  }
+  teimoso($("#nasc"), (v, k) => (k === null ? "" : v), (t) => mascaras.data(so(t)));
+  let centavos = "";
+  teimoso($("#renda"), (v, k) => {
+    if (k === null) centavos = centavos.slice(0, -1); else if (/\d/.test(k)) centavos += k;
+    return mascaras.dinheiro(centavos);
+  }, null);
 
   // Cartões sem rádio (tipo, deseja) e com role=radio (modalidade)
   $$("[data-grupo] .cartao").forEach((c) => c.addEventListener("click", () => {

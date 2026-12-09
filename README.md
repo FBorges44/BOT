@@ -14,14 +14,22 @@ segue até o fim. Roda no seu Chrome de sempre, sem Python e sem terminal.
 
 Depois da última tela cadastrada, o robô para e avisa em que tela chegou.
 
+**Para testar, só precisa do CPF e do celular.** O resto já tem **valor
+padrão** (os mesmos dos prints da simulação: Residencial, Comprar novo,
+R$ 200.000,00, PI/TERESINA, Não, Não tenho, primeira modalidade...). Se um
+valor não existir na tela, o robô escolhe a primeira opção que achar.
+
 **Cuidados que o robô tem:**
 
 - **Código por SMS:** a CAIXA manda um código para o celular do cliente. O robô
   **espera você digitar** o código (até 10 minutos) e continua sozinho depois.
-- **"Autorizo a CAIXA...":** só é marcado se você marcar nas Opções que o
-  **cliente autorizou**. Sem isso, o robô para antes do Continuar e avisa.
-- **Qualquer problema** (campo não achado, valor que não entrou, tela que não
-  avançou): o robô **para antes de clicar em Continuar** e diz o motivo.
+- **CPF e celular** não têm padrão: use os seus, porque o código chega por SMS
+  nesse celular. Sem eles, o robô abre as Opções.
+- **"Autorizo a CAIXA...":** vem marcado por padrão (é um teste com os seus
+  dados). Dá para desmarcar nas Opções.
+- **Avisos** (campo não achado, valor que não entrou): o robô mostra no canto
+  da página e **tenta o Continuar mesmo assim**. Se a tela não avançar, ele
+  para e mostra os avisos.
 - Não digita nem guarda senha.
 
 ---
@@ -54,8 +62,9 @@ treino/
 ## Usar
 
 1. **Salve os dados:** botão direito no ícone da extensão → **Opções** →
-   preencha → **Salvar**. (Sem dados salvos, o primeiro clique no ícone já
-   abre essa página.) Campo em branco = o robô não mexe nele.
+   preencha pelo menos **CPF** e **celular** → **Salvar**. (Sem eles, o primeiro
+   clique no ícone já abre essa página.) Campo em branco = usa o valor padrão,
+   que aparece em cinza.
 2. Abra a **primeira tela** da Simulação completa (**Seus dados pessoais**).
 3. **Clique no ícone da extensão.** Um aviso no canto da página mostra o
    andamento.
@@ -87,8 +96,8 @@ ficam guardados **só neste computador**, no próprio Chrome.
 1. Em `chrome://extensions`, clique em **Detalhes** na extensão e ligue
    **Permitir acesso aos URLs de arquivo**.
 2. Arraste o arquivo `treino/simulacao.html` para o Chrome.
-3. Salve dados nas Opções (no treino, as cidades do PI são PARNAIBA, PICOS e
-   TERESINA) e clique no ícone.
+3. Salve qualquer CPF e celular nas Opções (no treino nada é enviado) e
+   clique no ícone.
 4. Na tela do código, digite `123456` e clique em **Confirmar**.
 5. Deve terminar em "Resultado da simulação" com `3/3` verde no ícone.
 
@@ -141,13 +150,18 @@ tratada como **fim do fluxo**.
 
 Depois de mudar, clique em **↻ Recarregar** na extensão.
 
+- `padrao`: o valor usado quando nada foi salvo nas Opções.
+- `obrigatorio: true`: o campo não tem padrão possível (CPF, celular).
+
 ### Como o preenchimento funciona
 
-- Campos de texto são achados pelo **placeholder** ou pelo **rótulo**, e o
-  valor é **digitado tecla por tecla**, como uma pessoa. Assim as máscaras
-  funcionam, e sites em React ou Angular percebem a mudança.
-- Depois de cada campo, o robô **confere o que ficou na tela**.
-- Listas comuns são escolhidas pelo texto da opção. Listas "desenhadas" pelo
+- Campos de texto são achados pelo **placeholder** ou pelo **rótulo**.
+- Cada site trata a digitação de um jeito, então o robô tenta **4 jeitos**, um
+  depois do outro, até o valor certo ficar no campo: digitar como uma pessoa,
+  eventos de teclado completos, colar e pôr o valor direto. (No site da CAIXA,
+  data de nascimento e renda não aceitavam o primeiro jeito.)
+- Listas comuns são escolhidas pelo texto da opção; se ela não existir, a
+  primeira da lista. Listas "desenhadas" pelo
   site são abertas e a opção é clicada. Se a lista estiver carregando (a
   Cidade, logo depois do Estado), o robô espera e tenta de novo.
 - Opções em cartões: o robô acha o texto da `secao` e clica na opção dentro
