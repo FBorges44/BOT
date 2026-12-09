@@ -1,3 +1,2 @@
-venv/
-__pycache__/
-campos_encontrados.json
+Thumbs.db
+.DS_Store

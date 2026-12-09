@@ -1,24 +1,46 @@
-// Página de configuração: guarda os dados do cliente no próprio Chrome
-// (chrome.storage.local, só neste computador).
+// Página de Opções: monta o formulário a partir do campos.js e guarda os
+// dados do cliente no próprio Chrome (chrome.storage.local, só neste computador).
 
-const TEXTOS = ["cpf", "data_nascimento", "telefone_celular", "renda_bruta_mensal"];
-const PERGUNTAS = ["fgts_3_anos_ou_mais", "mais_de_um_comprador"];
+const { textos: TEXTOS, perguntas: PERGUNTAS } = self.LAUDO_CAMPOS;
+const CHAVES = [...TEXTOS, ...PERGUNTAS].map((c) => c.chave);
+const caixa = document.getElementById("campos");
 const aviso = (t) => { document.getElementById("aviso").textContent = t; };
 
+function criar(tag, props = {}, filhos = []) {
+  const el = Object.assign(document.createElement(tag), props);
+  el.append(...filhos);
+  return el;
+}
+
+// Monta os campos
+for (const c of TEXTOS) {
+  const exemplo = c.tipo === "dinheiro" ? "3.500,00" : c.placeholder;
+  caixa.append(criar("label", {}, [c.rotulo, criar("input", { id: c.chave, placeholder: exemplo })]));
+}
+for (const c of PERGUNTAS) {
+  const lista = criar("select", { id: c.chave }, [
+    criar("option", { value: "", textContent: "(não responder)" }),
+    criar("option", { value: "sim", textContent: c.sim }),
+    criar("option", { value: "nao", textContent: c.nao }),
+  ]);
+  caixa.append(criar("label", {}, [c.pergunta, lista]));
+}
+
 async function carregar() {
-  const d = await chrome.storage.local.get([...TEXTOS, ...PERGUNTAS]);
-  for (const id of TEXTOS) document.getElementById(id).value = d[id] || "";
-  for (const id of PERGUNTAS) {
-    document.getElementById(id).value = d[id] === true ? "sim" : d[id] === false ? "nao" : "";
+  const d = await chrome.storage.local.get(CHAVES);
+  for (const c of TEXTOS) document.getElementById(c.chave).value = d[c.chave] || "";
+  for (const c of PERGUNTAS) {
+    const v = d[c.chave];
+    document.getElementById(c.chave).value = v === true ? "sim" : v === false ? "nao" : "";
   }
 }
 
 document.getElementById("salvar").addEventListener("click", async () => {
   const d = {};
-  for (const id of TEXTOS) d[id] = document.getElementById(id).value.trim();
-  for (const id of PERGUNTAS) {
-    const v = document.getElementById(id).value;
-    d[id] = v === "" ? null : v === "sim";
+  for (const c of TEXTOS) d[c.chave] = document.getElementById(c.chave).value.trim();
+  for (const c of PERGUNTAS) {
+    const v = document.getElementById(c.chave).value;
+    d[c.chave] = v === "" ? null : v === "sim";
   }
   await chrome.storage.local.set(d);
   aviso("✔ Dados salvos. Agora é só clicar no ícone da extensão na tela da CAIXA.");
