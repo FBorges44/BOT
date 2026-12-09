@@ -1,17 +1,28 @@
 # Laudo.AI — preenchimento automático nos sistemas da CAIXA
 
-Extensão do Chrome que preenche telas do sistema da CAIXA com **um clique**,
-direto no seu Chrome de sempre, já logado. Não precisa de Python nem de
-terminal.
+Extensão do Chrome que percorre a **Simulação completa** da CAIXA com **um
+clique**: preenche cada tela com os dados salvos, clica em **Continuar** e
+segue até o fim. Roda no seu Chrome de sempre, sem Python e sem terminal.
 
-Hoje ela preenche a tela **Seus dados pessoais** (Simulação completa):
-CPF, data de nascimento, telefone, renda e as duas perguntas de Sim/Não.
+**Telas automatizadas hoje:**
 
-**O que ela NÃO faz, de propósito:**
+1. **Sobre o imóvel**: tipo, o que deseja, valor, estado, cidade e as duas perguntas
+2. **Seus dados pessoais**: CPF, data de nascimento, telefone, renda, as duas
+   perguntas e "Autorizo a CAIXA..."
+3. *(código por SMS: o robô espera você digitar)*
+4. **Modalidades**: a modalidade escolhida
 
-- não marca "Autorizo a CAIXA a coletar..." (é o consentimento do cliente);
-- não clica em "Continuar" (isso manda um código por SMS para o cliente);
-- não digita nem guarda senha.
+Depois da última tela cadastrada, o robô para e avisa em que tela chegou.
+
+**Cuidados que o robô tem:**
+
+- **Código por SMS:** a CAIXA manda um código para o celular do cliente. O robô
+  **espera você digitar** o código (até 10 minutos) e continua sozinho depois.
+- **"Autorizo a CAIXA...":** só é marcado se você marcar nas Opções que o
+  **cliente autorizou**. Sem isso, o robô para antes do Continuar e avisa.
+- **Qualquer problema** (campo não achado, valor que não entrou, tela que não
+  avançou): o robô **para antes de clicar em Continuar** e diz o motivo.
+- Não digita nem guarda senha.
 
 ---
 
@@ -20,12 +31,12 @@ CPF, data de nascimento, telefone, renda e as duas perguntas de Sim/Não.
 ```
 extensao/
   manifest.json      apresenta a extensão para o Chrome (nome e permissões)
-  campos.js          LISTA DE CAMPOS: o único lugar para cadastrar campos
-  background.js      responde ao clique no ícone e mostra o resultado nele
-  preencher.js       roda dentro da tela da CAIXA e preenche os campos
-  opcoes.html/.js    página onde você salva os dados do cliente
+  campos.js          TELAS E CAMPOS: o único lugar para cadastrar o que o robô preenche
+  background.js      o "maestro": reconhece a tela, manda preencher, clica em Continuar
+  preencher.js       roda dentro da página da CAIXA: acha e preenche os campos
+  opcoes.html/.js    página onde você salva os dados da simulação
 treino/
-  tela-dados-pessoais.html   imitação da tela, para testar sem o sistema real
+  simulacao.html     imitação da Simulação completa, para testar sem o sistema real
 ```
 
 ---
@@ -38,26 +49,31 @@ treino/
 3. Ligue o **Modo do desenvolvedor** (canto superior direito).
 4. Clique em **Carregar sem compactação** e escolha a pasta `extensao`.
 5. Clique no ícone de quebra-cabeça da barra do Chrome e **fixe** a extensão
-   "Laudo.AI - Preencher dados pessoais".
+   "Laudo.AI - Simulação CAIXA".
 
 ## Usar
 
-1. **Salve os dados do cliente:** botão direito no ícone da extensão →
-   **Opções** → preencha → **Salvar**. (Sem dados salvos, o primeiro clique
-   no ícone já abre essa página.)
-2. No sistema da CAIXA, abra a tela **Seus dados pessoais**.
-3. **Clique no ícone da extensão.** O ícone mostra o resultado:
+1. **Salve os dados:** botão direito no ícone da extensão → **Opções** →
+   preencha → **Salvar**. (Sem dados salvos, o primeiro clique no ícone já
+   abre essa página.) Campo em branco = o robô não mexe nele.
+2. Abra a **primeira tela** da Simulação completa (Sobre o imóvel).
+3. **Clique no ícone da extensão.** Um aviso no canto da página mostra o
+   andamento.
+4. Quando aparecer o aviso do 📱 **código por SMS**, digite o código que o
+   cliente recebeu e confirme. O robô continua sozinho.
+5. No fim, o aviso fica **verde** e diz em que tela chegou.
 
-   | No ícone | Significado |
-   | --- | --- |
-   | `6/6` verde | Tudo preenchido |
-   | `4/6` laranja | Algo ficou faltando: passe o mouse no ícone para ver o quê |
-   | `!` vermelho | Não deu para acessar a aba |
+| No ícone | Significado |
+| --- | --- |
+| `▶` | Rodando (clique de novo para **parar**) |
+| `3/3` verde | Chegou ao fim |
+| `!` | Parou: o aviso na página diz o motivo |
 
-4. Confira, marque **"Autorizo a CAIXA..."** e clique em **Continuar** você mesmo.
-5. Ao terminar o atendimento, em **Opções**, clique em **Apagar dados**.
+Também dá para começar **do meio**: abra qualquer tela cadastrada e clique no
+ícone; o robô segue dali.
 
-Os dados ficam guardados **só neste computador**, no próprio Chrome.
+Ao terminar o atendimento, em **Opções**, clique em **Apagar dados**. Os dados
+ficam guardados **só neste computador**, no próprio Chrome.
 
 ## Atualizar
 
@@ -70,55 +86,80 @@ Os dados ficam guardados **só neste computador**, no próprio Chrome.
 
 1. Em `chrome://extensions`, clique em **Detalhes** na extensão e ligue
    **Permitir acesso aos URLs de arquivo**.
-2. Arraste o arquivo `treino/tela-dados-pessoais.html` para o Chrome.
-3. Clique no ícone da extensão: deve aparecer `6/6` em verde.
+2. Arraste o arquivo `treino/simulacao.html` para o Chrome.
+3. Salve dados nas Opções (no treino, as cidades do PI são PARNAIBA, PICOS e
+   TERESINA) e clique no ícone.
+4. Na tela do código, digite `123456` e clique em **Confirmar**.
+5. Deve terminar em "Resultado da simulação" com `3/3` verde no ícone.
 
 ---
 
 ## Manutenção
 
-### Acrescentar ou corrigir um campo
+### Cadastrar uma tela nova
 
-Tudo fica em `extensao/campos.js`. A página de Opções, o clique e o
+Tudo fica em `extensao/campos.js`. A página de Opções, o robô e o
 preenchimento leem dali, então **não precisa mexer em outro arquivo**.
 
-- **Campo de texto:** acrescente uma linha em `textos`:
+Acrescente um bloco na lista `LAUDO_TELAS`, na ordem em que a tela aparece:
 
-  ```js
-  { chave: "nome_mae", rotulo: "Nome da mãe", placeholder: "Digite o nome", tipo: "texto" },
-  ```
+```js
+{
+  titulo: "Título grande da tela",     // exatamente como aparece no topo
+  campos: [
+    // ...um item por campo, na ordem de preenchimento
+  ],
+},
+```
 
-  - `rotulo`: o texto que aparece em cima do campo, sem o `*`;
-  - `placeholder`: o texto cinza de exemplo dentro do campo (é o jeito mais
-    seguro de achar o campo);
-  - `tipo`: `texto` (texto livre, sem máscara), `digitos` (números com
-    máscara, como CPF e telefone), `data` ou `dinheiro`.
+O robô reconhece a tela pelo **título**. Uma tela que não está cadastrada é
+tratada como **fim do fluxo**.
 
-- **Pergunta de Sim/Não em cartões:** acrescente uma linha em `perguntas`,
-  com os textos **exatos** das duas opções em `sim` e `nao`.
+### Tipos de campo
 
-Depois, clique em **↻ Recarregar** na extensão.
+| tipo | Para | Precisa de | Exemplo |
+| --- | --- | --- | --- |
+| `texto` | texto livre | `rotulo` | nome, endereço |
+| `digitos` | números com máscara | `rotulo` (+ `placeholder`) | CPF, telefone |
+| `data` | DD/MM/AAAA | `rotulo` (+ `placeholder`) | data de nascimento |
+| `dinheiro` | valores em R$ | `rotulo` (+ `placeholder`) | renda, valor do imóvel |
+| `lista` | caixa de seleção | `rotulo` | estado, cidade |
+| `escolha` | cartões / botões de opção | `secao` + `opcoes` | Sim/Não, modalidade |
+| `marcar` | caixa de marcação | `texto` | "Autorizo a CAIXA..." |
+
+- `rotulo`: o texto em cima do campo, sem o `*`.
+- `placeholder`: o texto cinza de exemplo dentro do campo (é o jeito mais
+  seguro de achar o campo).
+- `secao`: o começo do texto que fica **acima** das opções (a pergunta ou o
+  título do bloco). Serve para não confundir opções iguais de perguntas
+  diferentes, como dois "Sim, tenho!".
+- `opcoes`: os textos das opções **como aparecem na tela**. Maiúsculas,
+  acentos e o tipo de traço (– ou -) não importam.
+- `pergunta`: o texto que aparece na página de Opções.
+- `aguardarCodigo: true` (na tela): depois do Continuar, o robô espera até 10
+  minutos por uma tela cadastrada (usado na espera do código por SMS).
+
+Depois de mudar, clique em **↻ Recarregar** na extensão.
 
 ### Como o preenchimento funciona
 
-- O campo é achado pelo **placeholder**; se não achar, pelo **rótulo**.
-- O valor é **digitado tecla por tecla**, como uma pessoa. Assim as máscaras
-  (CPF, data, telefone, dinheiro) funcionam, e sites feitos em React ou
-  Angular percebem a mudança.
-- Depois de digitar, a extensão **lê o campo de volta** e confere se ficou
-  certo. É isso que gera o `✔` ou `⚠` no ícone.
-- As perguntas são respondidas **clicando no cartão** com o texto da opção.
+- Campos de texto são achados pelo **placeholder** ou pelo **rótulo**, e o
+  valor é **digitado tecla por tecla**, como uma pessoa. Assim as máscaras
+  funcionam, e sites em React ou Angular percebem a mudança.
+- Depois de cada campo, o robô **confere o que ficou na tela**.
+- Listas comuns são escolhidas pelo texto da opção. Listas "desenhadas" pelo
+  site são abertas e a opção é clicada. Se a lista estiver carregando (a
+  Cidade, logo depois do Estado), o robô espera e tenta de novo.
+- Opções em cartões: o robô acha o texto da `secao` e clica na opção dentro
+  daquele bloco.
 
 ### Problemas comuns
 
 | Problema | O que fazer |
 | --- | --- |
-| Ícone mostra `!` | Recarregue a página da CAIXA e clique de novo |
-| Um campo aparece como "não encontrado" | O texto da tela mudou: confira `rotulo` e `placeholder` em `campos.js` |
-| Campo preenchido, mas com valor errado | Confira o `tipo` do campo em `campos.js` |
+| "Esta tela não está cadastrada" logo no começo | Abra a primeira tela da simulação (ou cadastre a tela em `campos.js`) |
+| "não encontrado nesta tela" | O texto da tela mudou: confira `rotulo`, `placeholder` ou `secao` em `campos.js` |
+| "não achei ... na lista" | Confira como a opção está escrita na tela (ex.: a cidade) |
+| "a tela não avançou" | A página mostrou um erro: veja a mensagem, corrija e clique no ícone de novo |
+| Ícone mostra `!` e "Não consegui acessar esta aba" | Recarregue a página e clique de novo |
 | Mudei um arquivo e nada mudou | Clique em **↻ Recarregar** em `chrome://extensions` |
-
----
-
-O código antigo em Python (robô com Playwright) foi removido e continua no
-histórico do Git.

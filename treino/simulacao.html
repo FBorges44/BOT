@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>Treino - Simulação completa</title>
+<!--
+  Imitação da "Simulação completa" da CAIXA para testar a extensão sem o
+  sistema real. Como no site: as telas trocam sem recarregar a página, os
+  campos não têm "name", há máscaras, cartões clicáveis, uma lista de Cidade
+  "desenhada" que só carrega depois do Estado, validação no Continuar e uma
+  tela de código por SMS (no treino o código é 123456).
+-->
+<style>
+  body { font-family: Arial, sans-serif; margin: 0; padding: 30px; color: #1d1d1d; }
+  .tela { max-width: 760px; margin: auto; display: none; }
+  .tela.ativa { display: block; }
+  .selo { display: block; width: max-content; margin: 0 auto; border: 1px solid #e07b00; border-radius: 10px; padding: 1px 8px; font-size: 12px; background: #fdecd5; }
+  h1 { text-align: center; margin: 8px 0 4px; }
+  .sub { text-align: center; color: #555; margin-bottom: 20px; }
+  h3 { margin: 26px 0 10px; }
+  .grade { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .cartao { border: 1px solid #ccd; border-radius: 6px; padding: 12px; cursor: pointer; display: flex; justify-content: space-between; gap: 10px; }
+  .cartao.marcado { border: 2px solid #005ca9; }
+  .cartao small { display: block; color: #666; margin-top: 2px; }
+  .cartao input { position: absolute; opacity: 0; pointer-events: none; }
+  .cartao .bolinha { width: 16px; height: 16px; border: 2px solid #333; border-radius: 50%; flex: none; }
+  .cartao.marcado .bolinha { background: #005ca9; }
+  .campo span { display: block; font-weight: bold; margin-bottom: 6px; }
+  input[type=text], select { width: 100%; box-sizing: border-box; padding: 9px; border: 1px solid #999; border-radius: 4px; font-size: 15px; }
+  .combo { position: relative; border: 1px solid #999; border-radius: 4px; padding: 9px; cursor: pointer; min-height: 18px; }
+  .combo[aria-disabled=true] { background: #eee; color: #999; cursor: default; }
+  .opcoes-combo { position: absolute; left: 0; right: 0; top: 100%; background: #fff; border: 1px solid #999; max-height: 160px; overflow: auto; z-index: 5; margin: 0; padding: 0; list-style: none; }
+  .opcoes-combo li { padding: 6px 9px; } .opcoes-combo li:hover { background: #e5f0f9; }
+  .pergunta { padding: 16px; border-radius: 8px; margin-top: 16px; background: #f6e8f1; }
+  .botoes { display: flex; justify-content: space-between; margin-top: 26px; }
+  .continuar { background: #e07b00; color: #fff; border: 0; padding: 11px 20px; border-radius: 4px; font-weight: bold; cursor: pointer; }
+  .erro { color: #b00; font-weight: bold; min-height: 18px; margin-top: 10px; }
+</style>
+</head>
+<body>
+
+<!-- ===================== 1. Sobre o imóvel ===================== -->
+<section class="tela ativa" id="t1">
+  <span class="selo">Simulação completa</span>
+  <h1>Sobre o imóvel</h1>
+  <p class="sub">Informe as características do imóvel que você deseja financiar</p>
+
+  <h3>Tipo de imóvel</h3>
+  <div class="grade" data-grupo="tipo">
+    <div class="cartao"><div><b>Residencial</b><small>Casa, apartamento ou terreno para morar</small></div></div>
+    <div class="cartao"><div><b>Comercial</b><small>Sala, loja ou espaço para seu negócio</small></div></div>
+  </div>
+
+  <h3>O que você deseja?</h3>
+  <div class="grade" data-grupo="deseja">
+    <div class="cartao"><div><b>Comprar novo</b><small>Imóvel na planta ou recém-construído</small></div></div>
+    <div class="cartao"><div><b>Comprar usado</b><small>Imóvel que já teve outro dono</small></div></div>
+    <div class="cartao"><div><b>Comprar terreno</b><small>Adquirir lote para construir</small></div></div>
+    <div class="cartao"><div><b>Construir</b><small>Edificar em terreno próprio</small></div></div>
+    <div class="cartao"><div><b>Pegar empréstimo</b><small>Usar imóvel como garantia</small></div></div>
+    <div class="cartao"><div><b>Imóveis CAIXA</b><small>Comprar um imóvel que está disponível para venda pela CAIXA</small></div></div>
+    <div class="cartao"><div><b>Reformar ou ampliar</b><small>Melhorias no seu imóvel</small></div></div>
+    <div class="cartao"><div><b>Reforma Casa Brasil</b><small>Credito para reformar seu imóvel</small></div></div>
+  </div>
+
+  <h3>Valores</h3>
+  <div class="campo" style="max-width:340px"><span>Valor do imóvel *</span><input type="text" data-mascara="valor" id="valor"></div>
+
+  <h3>Localização do imóvel</h3>
+  <div class="grade">
+    <div class="campo"><span>Estado *</span>
+      <select id="uf"><option value=""></option><option>MA</option><option>PI</option><option>CE</option></select></div>
+    <div class="campo"><span>Cidade *</span>
+      <div class="combo" id="cidade" role="combobox" aria-disabled="true" tabindex="0"></div></div>
+  </div>
+
+  <h3>Informações adicionais</h3>
+  <div class="pergunta" style="background:#e8f3ea">
+    <div><b>Você já recebeu algum subsídio do governo (FGTS/União) a partir de maio de 2005? *</b></div>
+    <small>O subsídio é um benefício do governo concedido apenas uma vez. Se tiver dúvida, consulte aqui: <a href="#">Beneficiários de Desconto Concedido pelo FGTS</a></small>
+    <div class="grade" style="margin-top:10px">
+      <label class="cartao"><input type="radio" name="subsidio"><span>Sim</span><i class="bolinha"></i></label>
+      <label class="cartao"><input type="radio" name="subsidio"><span>Não</span><i class="bolinha"></i></label>
+    </div>
+  </div>
+  <div class="pergunta">
+    <div><b>Você possui outro imóvel na mesma cidade? *</b></div>
+    <div class="grade" style="margin-top:10px">
+      <label class="cartao"><input type="radio" name="outro"><span>Sim, tenho!</span><i class="bolinha"></i></label>
+      <label class="cartao"><input type="radio" name="outro"><span>Não tenho</span><i class="bolinha"></i></label>
+    </div>
+  </div>
+  <div class="botoes"><button>← Voltar</button><button class="continuar" data-proxima="t2">Continuar →</button></div>
+  <p class="erro"></p>
+</section>
+
+<!-- ===================== 2. Seus dados pessoais ===================== -->
+<section class="tela" id="t2">
+  <span class="selo">Simulação completa</span>
+  <h1>Seus dados pessoais</h1>
+  <p class="sub">Precisamos de algumas informações básicas sobre você</p>
+  <h3>Informações básicas</h3>
+  <div class="grade">
+    <div class="campo"><span>CPF *</span><input type="text" placeholder="000.000.000-00" data-mascara="cpf"></div>
+    <div class="campo"><span>Data de nascimento *</span><input type="text" placeholder="DD/MM/AAAA" data-mascara="data"></div>
+    <div class="campo"><span>Telefone celular *</span><input type="text" placeholder="(00) 00000-0000" data-mascara="telefone"></div>
+    <div class="campo"><span>Renda bruta mensal *</span><input type="text" placeholder="R$ 0,00" data-mascara="dinheiro"></div>
+  </div>
+  <h3>Informações adicionais</h3>
+  <div class="pergunta">
+    <div>Você tem, somando todos os empregos, pelo menos 3 anos de trabalho com depósito de FGTS? *</div>
+    <div class="grade" style="margin-top:10px">
+      <label class="cartao"><input type="radio" name="fgts"><span>Sim, tenho 3 anos ou mais</span><i class="bolinha"></i></label>
+      <label class="cartao"><input type="radio" name="fgts"><span>Não, tenho menos de 3 anos</span><i class="bolinha"></i></label>
+    </div>
+  </div>
+  <div class="pergunta" style="background:#fdecd5">
+    <div>Possui mais de um comprador e/ou dependente na proposta? *</div>
+    <div class="grade" style="margin-top:10px">
+      <label class="cartao"><input type="radio" name="comprador"><span>Sim, tenho!</span><i class="bolinha"></i></label>
+      <label class="cartao"><input type="radio" name="comprador"><span>Não, só eu</span><i class="bolinha"></i></label>
+    </div>
+  </div>
+  <div class="pergunta" style="background:#e5f0f9">
+    <label><input type="checkbox" id="autorizo"> Autorizo a CAIXA a coletar e armazenar meus dados pessoais, a entrar em contato e enviar notificações, inclusive por WhatsApp, e concordo com a Política de Privacidade. *</label>
+  </div>
+  <div class="botoes"><button>← Página inicial</button><button class="continuar" data-proxima="t-codigo">Continuar →</button></div>
+  <p class="erro"></p>
+</section>
+
+<!-- ===================== (código por SMS) ===================== -->
+<section class="tela" id="t-codigo">
+  <h1>Confirme seu telefone</h1>
+  <p class="sub">Digite o código de 6 dígitos que enviamos por SMS (no treino: 123456)</p>
+  <div class="campo" style="max-width:240px;margin:auto"><input type="text" id="codigo" maxlength="6"></div>
+  <div class="botoes"><span></span><button class="confirmar continuar" style="background:#005ca9">Confirmar</button></div>
+  <p class="erro"></p>
+</section>
+
+<!-- ===================== 3. Modalidades ===================== -->
+<section class="tela" id="t3">
+  <span class="selo">Simulação completa</span>
+  <h1>Modalidades</h1>
+  <p class="sub">Compare as opções e encontre a melhor para você</p>
+  <h3>Escolha uma modalidade que combina com você *</h3>
+  <div data-grupo="modalidade" style="display:grid;gap:14px">
+    <div class="cartao" role="radio" aria-checked="false"><div><b>Programa Minha Casa, Minha Vida – Recursos FGTS: Imóvel vinc. a Empreendimento financiado na CAIXA</b><small>Esta opção se destina a financiamento de imóveis do Programa Minha Casa, Minha Vida que se enquadram em propostas vinculadas a empreendimentos financiados na CAIXA.</small></div><i class="bolinha"></i></div>
+    <div class="cartao" role="radio" aria-checked="false"><div><b>Programa Minha Casa, Minha Vida – Recursos FGTS</b><small>Esta opção se destina a financiamento de imóveis do Programa Minha Casa, Minha Vida com recursos do FGTS.</small></div><i class="bolinha"></i></div>
+    <div class="cartao" role="radio" aria-checked="false"><div><b>Programa Minha Casa, Minha Vida/Pró-Cotista – Recursos FGTS</b><small>Para este produto, pelo menos um dos participantes tem que comprovar 03 anos de trabalho sob o regime do FGTS.</small></div><i class="bolinha"></i></div>
+    <div class="cartao" role="radio" aria-checked="false"><div><b>SBPE (TR): Imóvel vinculado a Empreendimento Financiado na CAIXA - Taxa Balcão</b><small>SBPE</small></div><i class="bolinha"></i></div>
+    <div class="cartao" role="radio" aria-checked="false"><div><b>SBPE (TR): Taxa Balcão</b><small>SBPE</small></div><i class="bolinha"></i></div>
+  </div>
+  <div class="botoes"><button>← Voltar</button><button class="continuar" data-proxima="t4">Continuar →</button></div>
+  <p class="erro"></p>
+</section>
+
+<!-- ===================== Fim ===================== -->
+<section class="tela" id="t4">
+  <h1>Resultado da simulação</h1>
+  <p class="sub">Fim do treino: aqui aparecem as condições do financiamento.</p>
+</section>
+
+<script>
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const ir = (id) => { $$(".tela").forEach((t) => t.classList.toggle("ativa", t.id === id)); scrollTo(0, 0); };
+
+  // Máscaras
+  const so = (v) => v.replace(/\D/g, "");
+  const reais = (d) => { if (!d) return ""; const n = (parseInt(d, 10) / 100).toFixed(2).split(".");
+    return n[0].replace(/\B(?=(\d{3})+(?!\d))/g, ".") + "," + n[1]; };
+  const mascaras = {
+    cpf: (d) => d.slice(0, 11).replace(/(\d{3})(\d)/, "$1.$2").replace(/(\d{3})(\d)/, "$1.$2").replace(/(\d{3})(\d{1,2})$/, "$1-$2"),
+    data: (d) => d.slice(0, 8).replace(/(\d{2})(\d)/, "$1/$2").replace(/(\d{2})(\d)/, "$1/$2"),
+    telefone: (d) => { d = d.slice(0, 11); if (d.length <= 2) return d ? "(" + d : "";
+      return d.length <= 7 ? `(${d.slice(0, 2)}) ${d.slice(2)}` : `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}`; },
+    dinheiro: (d) => (d ? "R$ " + reais(d) : ""),
+    valor: reais,
+  };
+  $$("[data-mascara]").forEach((c) => c.addEventListener("input", () => { c.value = mascaras[c.dataset.mascara](so(c.value)); }));
+
+  // Cartões sem rádio (tipo, deseja) e com role=radio (modalidade)
+  $$("[data-grupo] .cartao").forEach((c) => c.addEventListener("click", () => {
+    c.parentElement.querySelectorAll(".cartao").forEach((o) => { o.classList.toggle("marcado", o === c);
+      if (o.hasAttribute("aria-checked")) o.setAttribute("aria-checked", String(o === c)); });
+  }));
+  // Cartões com rádio escondido
+  $$("label.cartao").forEach((c) => c.addEventListener("change", () => {
+    c.parentElement.querySelectorAll("label.cartao").forEach((o) => o.classList.toggle("marcado", o.querySelector("input").checked));
+  }));
+
+  // Cidade: lista "desenhada", que só carrega depois do Estado
+  const CIDADES = { MA: ["SAO LUIS", "TIMON", "CAXIAS"], PI: ["PARNAIBA", "PICOS", "TERESINA"], CE: ["FORTALEZA", "SOBRAL"] };
+  const combo = $("#cidade");
+  $("#uf").addEventListener("change", () => {
+    combo.textContent = ""; combo.dataset.valor = ""; combo.setAttribute("aria-disabled", "true");
+    setTimeout(() => combo.setAttribute("aria-disabled", "false"), 800);
+  });
+  combo.addEventListener("click", (e) => {
+    if (combo.getAttribute("aria-disabled") === "true" || e.target.closest("li")) return;
+    let lista = $("ul", combo);
+    if (lista) return lista.remove();
+    lista = document.createElement("ul"); lista.className = "opcoes-combo"; lista.setAttribute("role", "listbox");
+    for (const nome of CIDADES[$("#uf").value] || []) {
+      const li = document.createElement("li"); li.setAttribute("role", "option"); li.textContent = nome;
+      li.addEventListener("click", () => { combo.textContent = nome; combo.dataset.valor = nome; });
+      lista.appendChild(li);
+    }
+    combo.appendChild(lista);
+  });
+
+  // Validação de cada tela
+  const marcado = (sel) => $$(sel).some((c) => c.classList.contains("marcado"));
+  const radio = (nome) => $$(`input[name=${nome}]`).some((r) => r.checked);
+  const VALIDAR = {
+    t1: () => marcado('[data-grupo=tipo] .cartao') && marcado('[data-grupo=deseja] .cartao') && $("#valor").value &&
+              $("#uf").value && combo.dataset.valor && radio("subsidio") && radio("outro"),
+    t2: () => $$("#t2 input[type=text]").every((c) => c.value.replace(/\D/g, "").length >= 6) &&
+              radio("fgts") && radio("comprador") && $("#autorizo").checked,
+    "t-codigo": () => $("#codigo").value === "123456",
+    t3: () => marcado('[data-grupo=modalidade] .cartao'),
+  };
+  $$(".continuar").forEach((b) => b.addEventListener("click", () => {
+    const tela = b.closest(".tela");
+    const erro = $(".erro", tela);
+    if (!VALIDAR[tela.id]()) { erro.textContent = "Preencha todos os campos obrigatórios."; return; }
+    erro.textContent = "";
+    // o sistema demora um pouco para responder
+    setTimeout(() => ir(b.dataset.proxima || "t3"), 600);
+  }));
+</script>
+</body>
+</html>
