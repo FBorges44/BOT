@@ -21,20 +21,8 @@
     <p>Salve aqui os dados. Depois, na tela "Seus dados pessoais" da CAIXA,
        é só <b>clicar no ícone da extensão</b>.</p>
 
-    <label>CPF <input id="cpf" placeholder="000.000.000-00"></label>
-    <label>Data de nascimento <input id="data_nascimento" placeholder="DD/MM/AAAA"></label>
-    <label>Telefone celular <input id="telefone_celular" placeholder="(00) 00000-0000"></label>
-    <label>Renda bruta mensal <input id="renda_bruta_mensal" placeholder="3.500,00"></label>
-    <label>3 anos ou mais de FGTS?
-        <select id="fgts_3_anos_ou_mais">
-            <option value="">(não responder)</option><option value="sim">Sim</option><option value="nao">Não</option>
-        </select>
-    </label>
-    <label>Mais de um comprador/dependente?
-        <select id="mais_de_um_comprador">
-            <option value="">(não responder)</option><option value="sim">Sim</option><option value="nao">Não</option>
-        </select>
-    </label>
+    <!-- Os campos são montados a partir do campos.js -->
+    <div id="campos"></div>
 
     <div class="botoes">
         <button id="salvar">Salvar</button>
@@ -49,6 +37,7 @@
         terminar o atendimento do cliente.
     </div>
 
+    <script src="campos.js"></script>
     <script src="opcoes.js"></script>
 </body>
 </html>
