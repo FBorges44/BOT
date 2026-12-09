@@ -7,8 +7,8 @@
   Imitação da "Simulação completa" da CAIXA, na ordem real: Seus dados
   pessoais -> código por SMS -> Sobre o imóvel -> Modalidades -> resultado.
   para testar a extensão sem o
-  sistema real. Como no site: as telas trocam sem recarregar a página, os
-  campos não têm "name", há máscaras, cartões clicáveis, uma lista de Cidade
+  sistema real. Como no site: as telas trocam sem recarregar a página, o
+  título não é <h1>, há uma barra de etapas no topo, os campos não têm "name", há máscaras, cartões clicáveis, uma lista de Cidade
   "desenhada" que só carrega depois do Estado, validação no Continuar e uma
   tela de código por SMS (no treino o código é 123456).
 -->
@@ -17,7 +17,8 @@
   .tela { max-width: 760px; margin: auto; display: none; }
   .tela.ativa { display: block; }
   .selo { display: block; width: max-content; margin: 0 auto; border: 1px solid #e07b00; border-radius: 10px; padding: 1px 8px; font-size: 12px; background: #fdecd5; }
-  h1 { text-align: center; margin: 8px 0 4px; }
+  .titulo { text-align: center; margin: 8px 0 4px; font-size: 28px; font-weight: bold; }
+  .etapas { display: flex; gap: 40px; justify-content: center; font-size: 16px; padding: 12px; margin: -30px -30px 24px; border-bottom: 1px solid #ddd; }
   .sub { text-align: center; color: #555; margin-bottom: 20px; }
   h3 { margin: 26px 0 10px; }
   .grade { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
@@ -40,11 +41,12 @@
 </style>
 </head>
 <body>
+<div class="etapas"><span>① Dados pessoais</span><span>② Dados do imóvel</span><span>Modalidades</span></div>
 
 <!-- ===================== 2. Sobre o imóvel (depois do código) ===================== -->
 <section class="tela" id="t1">
   <span class="selo">Simulação completa</span>
-  <h1>Sobre o imóvel</h1>
+  <div class="titulo">Sobre o imóvel</div>
   <p class="sub">Informe as características do imóvel que você deseja financiar</p>
 
   <h3>Tipo de imóvel</h3>
@@ -99,7 +101,7 @@
 <!-- ===================== 1. Seus dados pessoais (primeira tela) ===================== -->
 <section class="tela ativa" id="t2">
   <span class="selo">Simulação completa</span>
-  <h1>Seus dados pessoais</h1>
+  <div class="titulo">Seus dados pessoais</div>
   <p class="sub">Precisamos de algumas informações básicas sobre você</p>
   <h3>Informações básicas</h3>
   <div class="grade">
@@ -132,7 +134,7 @@
 
 <!-- ===================== (código por SMS) ===================== -->
 <section class="tela" id="t-codigo">
-  <h1>Confirme seu telefone</h1>
+  <div class="titulo">Confirme seu telefone</div>
   <p class="sub">Digite o código de 6 dígitos que enviamos por SMS (no treino: 123456)</p>
   <div class="campo" style="max-width:240px;margin:auto"><input type="text" id="codigo" maxlength="6"></div>
   <div class="botoes"><span></span><button class="confirmar continuar" style="background:#005ca9" data-proxima="t1">Confirmar</button></div>
@@ -142,7 +144,7 @@
 <!-- ===================== 3. Modalidades ===================== -->
 <section class="tela" id="t3">
   <span class="selo">Simulação completa</span>
-  <h1>Modalidades</h1>
+  <div class="titulo">Modalidades</div>
   <p class="sub">Compare as opções e encontre a melhor para você</p>
   <h3>Escolha uma modalidade que combina com você *</h3>
   <div data-grupo="modalidade" style="display:grid;gap:14px">
@@ -158,7 +160,7 @@
 
 <!-- ===================== Fim ===================== -->
 <section class="tela" id="t4">
-  <h1>Resultado da simulação</h1>
+  <div class="titulo">Resultado da simulação</div>
   <p class="sub">Fim do treino: aqui aparecem as condições do financiamento.</p>
 </section>
 
