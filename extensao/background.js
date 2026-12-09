@@ -12,7 +12,8 @@ importScripts("campos.js");
 
 const TELAS = self.LAUDO_TELAS;
 const TITULOS = TELAS.map((t) => t.titulo);
-const CHAVES = TELAS.flatMap((t) => t.campos.map((c) => c.chave));
+const CAMPOS = TELAS.flatMap((t) => t.campos);
+const CHAVES = CAMPOS.map((c) => c.chave);
 const VERDE = "#1a7f37", LARANJA = "#c25e00", VERMELHO = "#b00020", AZUL = "#005ca9";
 
 const rodando = new Set(); // abas onde o robô está trabalhando
@@ -65,13 +66,23 @@ async function automatizar(aba) {
     return;
   }
 
+  // Dados = valor padrão do campos.js, trocado pelo que estiver salvo nas Opções
   const salvos = await chrome.storage.local.get(CHAVES);
-  const dados = Object.fromEntries(Object.entries(salvos).filter(([, v]) => v !== "" && v !== null && v !== undefined));
-  // Respostas salvas pela versão anterior como true/false viram o texto da opção
-  for (const c of TELAS.flatMap((t) => t.campos)) {
-    if (c.tipo === "escolha" && typeof dados[c.chave] === "boolean") dados[c.chave] = c.opcoes[dados[c.chave] ? 0 : 1];
+  const dados = {};
+  for (const c of CAMPOS) {
+    let v = salvos[c.chave];
+    // respostas salvas pela versão anterior como true/false viram o texto da opção
+    if (c.tipo === "escolha" && typeof v === "boolean") v = c.opcoes[v ? 0 : 1];
+    if (v === "" || v === null || v === undefined) v = c.padrao;
+    if (v !== undefined) dados[c.chave] = v;
   }
-  if (Object.keys(dados).length === 0) {
+
+  // Campos sem padrão possível (CPF e celular): sem eles, abre as Opções
+  const faltam = CAMPOS.filter((c) => c.obrigatorio && !dados[c.chave]);
+  if (faltam.length) {
+    await avisar(tabId, `Antes do primeiro teste, salve nas Opções: ${faltam.map((c) => c.rotulo).join(" e ")}.
+` +
+      "Use os seus: o código de verificação chega por SMS nesse celular.", LARANJA);
     chrome.runtime.openOptionsPage();
     return;
   }
@@ -107,32 +118,35 @@ async function automatizar(aba) {
       const resultados = await naPagina(tabId, "preencher", tela.campos, dados);
       const problemas = [];
       for (const c of tela.campos) {
-        if (!(c.chave in dados) && c.tipo !== "marcar") continue;
+        if (!(c.chave in dados)) continue;
         const r = (resultados || []).find((x) => x.chave === c.chave);
         if (!r) problemas.push(`${c.rotulo || c.texto || c.pergunta}: não encontrado nesta tela`);
         else if (!r.ok) problemas.push(r.texto);
       }
-      if (problemas.length) {
-        fim = [`Parei em "${tela.titulo}" antes do Continuar:\n• ${problemas.join("\n• ")}`, LARANJA];
-        break;
-      }
+      const listaProblemas = problemas.length ? `\n\nAvisos:\n• ${problemas.join("\n• ")}` : "";
+      // Mesmo com avisos, tenta o Continuar: quem decide se está certo é a página
+      if (problemas.length) await avisar(tabId, `"${tela.titulo}": tentando continuar mesmo assim.${listaProblemas}`, LARANJA);
       if (!rodando.has(tabId)) { fim = ["Parado por você.", LARANJA]; break; }
 
       const c = await naPagina(tabId, "continuar");
       if (!c || !c.ok) {
-        fim = [`Parei em "${tela.titulo}": ${c ? c.texto : "não achei o botão Continuar"}.`, LARANJA];
+        fim = [`Parei em "${tela.titulo}": ${c ? c.texto : "não achei o botão Continuar"}.${listaProblemas}`, LARANJA];
         break;
       }
       feitas.push(tela.titulo);
 
-      if (tela.aguardarCodigo) {
-        await avisar(tabId, "📱 A CAIXA mandou um código por SMS para o cliente.\n" +
+      // Espera a próxima tela. Depois dos dados pessoais, espera o código por SMS
+      // (até 10 min), a não ser que a tela tenha tido avisos: aí a página
+      // provavelmente recusou, e o robô para logo para mostrar o motivo.
+      const esperaCodigo = tela.aguardarCodigo && !problemas.length;
+      if (esperaCodigo) {
+        await avisar(tabId, "📱 A CAIXA mandou um código por SMS para o celular.\n" +
           "Digite o código na página e confirme.\nO robô continua sozinho depois.\n\n" +
           "Se apareceu um erro na página em vez do código, clique no ícone para parar.", AZUL);
       }
-      const mudou = await esperarOutraTela(tabId, tela.titulo, tela.aguardarCodigo ? 10 * 60000 : 30000, tela.aguardarCodigo);
+      const mudou = await esperarOutraTela(tabId, tela.titulo, esperaCodigo ? 10 * 60000 : 15000, tela.aguardarCodigo);
       if (!mudou && rodando.has(tabId)) {
-        fim = [`Cliquei em Continuar em "${tela.titulo}", mas a tela não avançou.\nVeja a mensagem na página.`, LARANJA];
+        fim = [`Cliquei em Continuar em "${tela.titulo}", mas a tela não avançou.\nVeja a mensagem na página.${listaProblemas}`, LARANJA];
       }
     }
   } finally {

@@ -13,13 +13,16 @@
 //   digitos   números com máscara (CPF, telefone) -> rotulo (+ placeholder)
 //   data      DD/MM/AAAA                          -> rotulo (+ placeholder)
 //   dinheiro  valores em R$                       -> rotulo (+ placeholder)
-//   lista     caixa de seleção (Estado, Cidade)   -> rotulo
+//   lista     caixa de seleção (Estado, Cidade)   -> rotulo (se o valor não existir, escolhe a 1ª opção)
 //   escolha   cartões/botões de opção             -> secao (texto acima das opções) + opcoes (textos EXATOS)
+//                                                    (se o valor não existir, clica na 1ª opção que achar)
 //   marcar    caixa de marcação                   -> texto (começo do texto ao lado da caixa)
 //
 // "rotulo" é o texto que aparece em cima do campo, sem o "*".
 // "placeholder" é o texto cinza de exemplo dentro do campo (ajuda a achar o campo).
 // "pergunta" é só o texto mostrado na página de Opções.
+// "padrao" é o valor usado quando nada foi salvo nas Opções (bom para testar).
+// "obrigatorio: true": não tem padrão possível; sem ele o robô abre as Opções.
 
 self.LAUDO_TELAS = [
   {
@@ -28,35 +31,41 @@ self.LAUDO_TELAS = [
     // O robô espera (até 10 minutos) você digitar o código e seguir.
     aguardarCodigo: true,
     campos: [
-      { chave: "cpf",                tipo: "digitos",  rotulo: "CPF",                placeholder: "000.000.000-00" },
-      { chave: "data_nascimento",    tipo: "data",     rotulo: "Data de nascimento", placeholder: "DD/MM/AAAA" },
-      { chave: "telefone_celular",   tipo: "digitos",  rotulo: "Telefone celular",   placeholder: "(00) 00000-0000" },
-      { chave: "renda_bruta_mensal", tipo: "dinheiro", rotulo: "Renda bruta mensal", placeholder: "R$ 0,00" },
+      // CPF e celular têm de ser reais: o código de verificação chega por SMS nesse celular
+      { chave: "cpf",                tipo: "digitos",  rotulo: "CPF",                placeholder: "000.000.000-00",  obrigatorio: true },
+      { chave: "data_nascimento",    tipo: "data",     rotulo: "Data de nascimento", placeholder: "DD/MM/AAAA",      padrao: "01/01/1990" },
+      { chave: "telefone_celular",   tipo: "digitos",  rotulo: "Telefone celular",   placeholder: "(00) 00000-0000", obrigatorio: true },
+      { chave: "renda_bruta_mensal", tipo: "dinheiro", rotulo: "Renda bruta mensal", placeholder: "R$ 0,00",         padrao: "5.000,00" },
       { chave: "fgts_3_anos_ou_mais", tipo: "escolha", pergunta: "3 anos ou mais de trabalho com FGTS?",
-        secao: "Você tem, somando todos os empregos", opcoes: ["Sim, tenho 3 anos ou mais", "Não, tenho menos de 3 anos"] },
+        secao: "Você tem, somando todos os empregos", opcoes: ["Sim, tenho 3 anos ou mais", "Não, tenho menos de 3 anos"],
+        padrao: "Sim, tenho 3 anos ou mais" },
       { chave: "mais_de_um_comprador", tipo: "escolha", pergunta: "Mais de um comprador e/ou dependente?",
-        secao: "Possui mais de um comprador", opcoes: ["Sim, tenho!", "Não, só eu"] },
+        secao: "Possui mais de um comprador", opcoes: ["Sim, tenho!", "Não, só eu"],
+        padrao: "Não, só eu" },
       { chave: "autorizacao", tipo: "marcar", texto: "Autorizo a CAIXA",
-        pergunta: "O cliente autorizou a CAIXA a coletar e armazenar os dados dele (marcar \"Autorizo a CAIXA...\")" },
+        pergunta: "Marcar \"Autorizo a CAIXA a coletar e armazenar meus dados...\" (o dono do CPF autorizou)",
+        padrao: true },
     ],
   },
   {
     titulo: "Sobre o imóvel",
     campos: [
       { chave: "tipo_imovel", tipo: "escolha", pergunta: "Tipo de imóvel",
-        secao: "Tipo de imóvel", opcoes: ["Residencial", "Comercial"] },
+        secao: "Tipo de imóvel", opcoes: ["Residencial", "Comercial"], padrao: "Residencial" },
       { chave: "objetivo", tipo: "escolha", pergunta: "O que você deseja?",
         secao: "O que você deseja?",
         opcoes: ["Comprar novo", "Comprar usado", "Comprar terreno", "Construir",
-                 "Pegar empréstimo", "Imóveis CAIXA", "Reformar ou ampliar", "Reforma Casa Brasil"] },
-      { chave: "valor_imovel", tipo: "dinheiro", rotulo: "Valor do imóvel" },
-      { chave: "estado", tipo: "lista", rotulo: "Estado", exemplo: "PI" },
-      { chave: "cidade", tipo: "lista", rotulo: "Cidade", exemplo: "TERESINA" },
+                 "Pegar empréstimo", "Imóveis CAIXA", "Reformar ou ampliar", "Reforma Casa Brasil"],
+        padrao: "Comprar novo" },
+      { chave: "valor_imovel", tipo: "dinheiro", rotulo: "Valor do imóvel", padrao: "200.000,00" },
+      { chave: "estado", tipo: "lista", rotulo: "Estado", padrao: "PI" },
+      { chave: "cidade", tipo: "lista", rotulo: "Cidade", padrao: "TERESINA" },
       { chave: "subsidio", tipo: "escolha",
         pergunta: "Já recebeu subsídio do governo (FGTS/União) a partir de maio de 2005?",
-        secao: "Você já recebeu algum subsídio do governo", opcoes: ["Sim", "Não"] },
+        secao: "Você já recebeu algum subsídio do governo", opcoes: ["Sim", "Não"], padrao: "Não" },
       { chave: "outro_imovel", tipo: "escolha", pergunta: "Possui outro imóvel na mesma cidade?",
-        secao: "Você possui outro imóvel na mesma cidade", opcoes: ["Sim, tenho!", "Não tenho"] },
+        secao: "Você possui outro imóvel na mesma cidade", opcoes: ["Sim, tenho!", "Não tenho"],
+        padrao: "Não tenho" },
     ],
   },
   {
@@ -70,7 +79,8 @@ self.LAUDO_TELAS = [
           "Programa Minha Casa, Minha Vida/Pró-Cotista - Recursos FGTS",
           "SBPE (TR): Imóvel vinculado a Empreendimento Financiado na CAIXA - Taxa Balcão",
           "SBPE (TR): Taxa Balcão",
-        ] },
+        ],
+        padrao: "Programa Minha Casa, Minha Vida - Recursos FGTS: Imóvel vinc. a Empreendimento financiado na CAIXA" },
     ],
   },
 ];

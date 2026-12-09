@@ -118,23 +118,98 @@
     el.click();
   }
 
+  // ---------- jeitos de escrever num campo ----------
+  // Cada site trata a digitação de um jeito (máscaras, campos de data e de
+  // dinheiro feitos em React/Angular/MUI...). Por isso o robô tenta vários
+  // jeitos, um depois do outro, até o valor certo ficar no campo.
+  const SETTER = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set;
+
+  function limpar(campo) {
+    campo.focus();
+    campo.select?.();
+    document.execCommand("delete");
+    if (campo.value) {
+      campo.dispatchEvent(new KeyboardEvent("keydown", { key: "Backspace", code: "Backspace", keyCode: 8, bubbles: true }));
+      SETTER.call(campo, "");
+      campo.dispatchEvent(new Event("input", { bubbles: true }));
+    }
+  }
+
+  function sair(campo) {
+    campo.dispatchEvent(new Event("change", { bubbles: true }));
+    campo.dispatchEvent(new FocusEvent("blur"));
+    campo.dispatchEvent(new FocusEvent("focusout", { bubbles: true }));
+    campo.blur();
+  }
+
+  // Jeito 2: eventos de teclado completos (keydown, keypress, keyup). Serve para
+  // máscaras que escrevem o valor elas mesmas quando "ouvem" a tecla.
+  function teclas(campo, texto) {
+    limpar(campo);
+    for (const c of texto) {
+      const cod = c.charCodeAt(0);
+      const opcoes = { key: c, code: /\d/.test(c) ? "Digit" + c : "", keyCode: cod, charCode: cod, which: cod, bubbles: true, cancelable: true };
+      const antes = campo.value;
+      const segue = campo.dispatchEvent(new KeyboardEvent("keydown", opcoes)) &&
+                    campo.dispatchEvent(new KeyboardEvent("keypress", opcoes));
+      if (segue && campo.value === antes) {
+        SETTER.call(campo, campo.value + c);
+        campo.dispatchEvent(new InputEvent("input", { bubbles: true, data: c, inputType: "insertText" }));
+      }
+      campo.dispatchEvent(new KeyboardEvent("keyup", opcoes));
+    }
+    sair(campo);
+  }
+
+  // Jeito 3: colar o texto inteiro (Ctrl+V). Campos de data "por partes" aceitam bem.
+  function colar(campo, texto) {
+    limpar(campo);
+    const dados = new DataTransfer();
+    dados.setData("text/plain", texto);
+    const segue = campo.dispatchEvent(new ClipboardEvent("paste", { clipboardData: dados, bubbles: true, cancelable: true }));
+    if (segue) document.execCommand("insertText", false, texto);
+    sair(campo);
+  }
+
+  // Jeito 4: pôr o valor já formatado direto no campo
+  function direto(campo, texto) {
+    limpar(campo);
+    SETTER.call(campo, texto);
+    campo.dispatchEvent(new InputEvent("input", { bubbles: true, data: texto, inputType: "insertFromPaste" }));
+    sair(campo);
+  }
+
   // ---------- um campo de cada tipo ----------
-  function preencherTexto(item, valor) {
+  async function preencherTexto(item, valor) {
     const campo = acharCampoTexto(item);
     if (!campo) return null;
     const esperado =
       item.tipo === "texto" ? String(valor).trim() :
       item.tipo === "dinheiro" ? digitosDinheiro(valor) : soDigitos(valor);
+    // o mesmo valor, já com pontuação (para colar ou pôr direto)
+    const formatado =
+      item.tipo === "data" ? `${esperado.slice(0, 2)}/${esperado.slice(2, 4)}/${esperado.slice(4, 8)}` :
+      item.tipo === "dinheiro" ? Number(esperado.slice(0, -2)).toLocaleString("pt-BR") + "," + esperado.slice(-2) :
+      String(valor).trim();
 
     if (campo.type === "date") {
       definirValor(campo, `${esperado.slice(4, 8)}-${esperado.slice(2, 4)}-${esperado.slice(0, 2)}`);
       return { ok: true, texto: `${item.rotulo}: ${campo.value}` };
     }
-    digitar(campo, esperado);
-    const naTela = item.tipo === "texto" ? normal(campo.value) : soDigitos(campo.value);
-    return naTela === normal(esperado)
-      ? { ok: true, texto: `${item.rotulo}: ${campo.value}` }
-      : { ok: false, texto: `${item.rotulo}: ficou "${campo.value}", confira` };
+
+    const certo = () => (item.tipo === "texto" ? normal(campo.value) === normal(esperado) : soDigitos(campo.value) === esperado);
+    const jeitos = [
+      () => digitar(campo, esperado),   // 1: digitar como uma pessoa
+      () => teclas(campo, esperado),    // 2: eventos de teclado completos
+      () => colar(campo, formatado),    // 3: colar
+      () => direto(campo, formatado),   // 4: valor direto
+    ];
+    for (const jeito of jeitos) {
+      jeito();
+      await pausa(250); // o site pode reformatar o valor logo depois
+      if (certo()) return { ok: true, texto: `${item.rotulo}: ${campo.value}` };
+    }
+    return { ok: false, texto: `${item.rotulo}: ficou "${campo.value}"` };
   }
 
   async function escolherNaLista(item, valor) {
@@ -144,10 +219,13 @@
     // Lista comum do HTML (<select>): espera as opções carregarem (a Cidade
     // só carrega depois do Estado) e escolhe pelo texto
     if (controle.tagName === "SELECT") {
-      const opcao = await esperar(() => [...controle.options].find((o) => igual(o.text, valor) || igual(o.value, valor)));
-      if (!opcao) return { ok: false, texto: `${item.rotulo}: não achei "${valor}" na lista` };
-      definirValor(controle, opcao.value);
-      return { ok: true, texto: `${item.rotulo}: ${opcao.text.trim()}` };
+      const validas = () => [...controle.options].filter((o) => o.value && normal(o.text));
+      const opcao = await esperar(() => validas().find((o) => igual(o.text, valor) || igual(o.value, valor)));
+      // não achou o valor: escolhe a primeira opção da lista
+      const escolhida = opcao || validas()[0];
+      if (!escolhida) return { ok: false, texto: `${item.rotulo}: a lista está vazia` };
+      definirValor(controle, escolhida.value);
+      return { ok: true, texto: `${item.rotulo}: ${escolhida.text.trim()}` + (opcao ? "" : ` (não achei "${valor}", escolhi a primeira)`) };
     }
 
     // Lista "desenhada" pelo site: abre, digita para filtrar (se der) e clica na opção.
@@ -155,10 +233,14 @@
     // enquanto nenhuma opção aparecer, o robô tenta abrir de novo a cada segundo.
     const bloqueada = () => controle.disabled || controle.getAttribute("aria-disabled") === "true";
     const opcoesVisiveis = () => [...document.querySelectorAll("[role=option], [role=listbox] *, li")].filter(visivel);
-    let ultimaTentativa = 0;
+    let ultimaTentativa = 0, listaAbertaDesde = 0;
     const opcao = await esperar(() => {
       const certa = opcoesVisiveis().filter((el) => igual(el.innerText, valor));
       if (certa.length) return certa[certa.length - 1];
+      if (opcoesVisiveis().length) {
+        listaAbertaDesde ||= Date.now();
+        if (Date.now() - listaAbertaDesde > 3000) return "desistir"; // a lista abriu e o valor não está nela
+      }
       if (!bloqueada() && !opcoesVisiveis().length && Date.now() - ultimaTentativa > 1000) {
         ultimaTentativa = Date.now();
         clicar(controle);
@@ -166,13 +248,23 @@
       }
       return null;
     }, 12000);
-    if (!opcao) {
-      document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
-      return { ok: false, texto: `${item.rotulo}: não achei "${valor}" na lista` };
+    if (opcao && opcao !== "desistir") {
+      clicar(opcao);
+      await pausa(300);
+      return { ok: true, texto: `${item.rotulo}: ${normal(opcao.innerText)}` };
     }
-    clicar(opcao);
+    // não achou o valor: escolhe a primeira opção da lista
+    if (controle.tagName === "INPUT" && !controle.readOnly) limpar(controle);
+    if (!opcoesVisiveis().length) clicar(controle);
+    const primeira = await esperar(() => opcoesVisiveis().find((el) => normal(el.innerText)), 3000);
+    if (!primeira) {
+      document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+      return { ok: false, texto: `${item.rotulo}: a lista não abriu` };
+    }
+    const nome = normal(primeira.innerText);
+    clicar(primeira);
     await pausa(300);
-    return { ok: true, texto: `${item.rotulo}: ${normal(opcao.innerText)}` };
+    return { ok: true, texto: `${item.rotulo}: ${nome} (não achei "${valor}", escolhi a primeira)` };
   }
 
   // O botão de rádio do cartão: sobe a partir do texto até achar UM rádio
@@ -187,13 +279,20 @@
   const marcadoRadio = (r) => (r.matches("input") ? r.checked : r.getAttribute("aria-checked") === "true");
 
   function escolherOpcao(item, valor) {
-    const opcao = acharOpcao(item.secao, valor);
+    // a opção pedida; se ela não existir na tela, a primeira das cadastradas que existir
+    let escolhida = valor, opcao = acharOpcao(item.secao, valor);
+    for (const outra of item.opcoes || []) {
+      if (opcao) break;
+      escolhida = outra;
+      opcao = acharOpcao(item.secao, outra);
+    }
     if (!opcao) return null;
+    const nota = escolhida === valor ? "" : ` (não achei "${valor}", escolhi esta)`;
     clicar(opcao.closest("label, button, [role=radio], [role=button], [role=option]") || opcao);
     const radio = radioDe(opcao);
     if (radio && !marcadoRadio(radio)) clicar(radio); // segunda tentativa: no próprio rádio
-    if (radio && !marcadoRadio(radio)) return { ok: false, texto: `${valor}: cliquei, mas não marcou, confira` };
-    return { ok: true, texto: valor };
+    if (radio && !marcadoRadio(radio)) return { ok: false, texto: `${escolhida}: cliquei, mas não marcou` };
+    return { ok: true, texto: escolhida + nota };
   }
 
   function marcar(item, valor) {
@@ -211,7 +310,7 @@
     if (!valor) {
       return marcado()
         ? { ok: true, texto: `"${item.texto}...": já estava marcado na página` }
-        : { ok: false, texto: `"${item.texto}..." não está marcado. Se o cliente autorizou, marque na página ou nas Opções e clique no ícone de novo` };
+        : { ok: false, texto: `"${item.texto}..." não está marcado (desmarcado nas Opções)` };
     }
     if (!marcado()) clicar(alvo);
     return marcado()
@@ -254,7 +353,7 @@
       if (item.tipo === "lista") r = await escolherNaLista(item, valor);
       else if (item.tipo === "escolha") r = escolherOpcao(item, valor);
       else if (item.tipo === "marcar") r = marcar(item, valor);
-      else r = preencherTexto(item, valor);
+      else r = await preencherTexto(item, valor);
       if (r) resultados.push({ chave: item.chave, ...r });
       await pausa(250); // dá tempo de a tela reagir (campos que aparecem, listas que carregam)
     }
